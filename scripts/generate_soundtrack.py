@@ -1,10 +1,4 @@
-"""Generate original, loop-ready Chip Savage music using only Python's standard library.
-
-The arrangements combine synthesized saxophone leads, piano and nylon-guitar
-counterlines, round bass, and a restrained breakbeat. Run from the repository root with the
-selected Python interpreter. WAV output is intentional; the game can play WAV
-directly and will prefer an optional OGG alongside it.
-"""
+"""Generate the original Chip Savage arcade-rock soundtrack."""
 
 from __future__ import annotations
 
@@ -16,326 +10,224 @@ import struct
 import subprocess
 import wave
 from array import array
+from dataclasses import dataclass
 from pathlib import Path
 
 SAMPLE_RATE = 22050
 ROOT = Path(__file__).resolve().parents[1]
 MUSIC_DIR = ROOT / "assets" / "audio" / "music"
-BEATS_PER_BAR = 4
 BARS = 16
+BEATS_PER_BAR = 4
+TAU = 2 * math.pi
 
-# root MIDI pitch, BPM, minor mode, rhythmic energy, and a deterministic seed.
+
+@dataclass(frozen=True)
+class Track:
+    root: int
+    bpm: int
+    minor: bool
+    style: str
+    energy: float
+    seed: int
+
+
 ARRANGEMENTS = {
-    "menu_theme": (53, 72, False, 0.0, 11),
-    "gameplay": (53, 112, False, 0.56, 23),
-    "forest_theme": (60, 104, False, 0.44, 37),
-    "city_theme": (55, 116, False, 0.60, 41),
-    "action_theme": (52, 128, True, 0.82, 53),
-    "cave_ambient": (50, 92, True, 0.56, 67),
-    "ambient_cave_loop": (50, 88, True, 0.52, 71),
-    "boss_theme": (45, 132, True, 0.90, 83),
-    "boss_battle": (45, 144, True, 1.00, 97),
+    "menu_theme": Track(52, 104, False, "menu", 0.42, 101),
+    "gameplay": Track(52, 132, False, "drive", 0.72, 103),
+    "forest_theme": Track(55, 116, False, "forest", 0.55, 107),
+    "city_theme": Track(52, 126, True, "city", 0.72, 109),
+    "action_theme": Track(50, 144, True, "drive", 0.88, 113),
+    "cave_ambient": Track(50, 100, True, "cave", 0.48, 127),
+    "ambient_cave_loop": Track(45, 108, True, "cave", 0.58, 131),
+    "boss_theme": Track(45, 138, True, "boss", 0.90, 137),
+    "boss_battle": Track(40, 154, True, "boss", 1.00, 139),
 }
 
-# Five-note calls in scale degrees (0 = tonic, 7 = upper tonic).
-HOOKS = {
-    "gameplay": (0, 2, 4, 7, 5),
-    "forest_theme": (4, 2, 1, 2, 5),
-    "city_theme": (2, 2, 5, 4, 1),
-    "action_theme": (0, 4, 3, 2, 4),
-    "cave_ambient": (4, 1, 2, 0, -1),
-    "ambient_cave_loop": (2, 0, -2, 1, 0),
-    "boss_theme": (0, -1, 0, 4, 3),
-    "boss_battle": (4, 4, 7, 6, 3),
+# Each phrase is (beat, duration in beats, scale degree above the chord).
+# The opening lift, strike, and landing recur as the tour's musical identity.
+MELODIES = {
+    "menu": (
+        ((0.5, 0.42, 0), (1.0, 0.42, 2), (1.5, 0.9, 4), (3.0, 0.8, 2)),
+        ((0.0, 0.7, 4), (1.0, 0.7, 3), (2.0, 1.4, 2)),
+        ((0.5, 0.42, 0), (1.0, 0.42, 2), (1.5, 0.9, 4), (3.0, 0.8, 5)),
+        ((0.0, 0.65, 4), (0.75, 0.65, 2), (1.5, 0.6, 1), (2.25, 1.4, 0)),
+    ),
+    "forest": (
+        ((0.5, 0.42, 0), (1.0, 0.42, 2), (1.5, 0.9, 4), (3.0, 0.8, 2)),
+        ((0.25, 0.45, 2), (0.75, 0.45, 4), (1.25, 0.6, 5), (2.0, 1.2, 4)),
+        ((0.0, 0.45, 4), (0.5, 0.45, 5), (1.0, 0.8, 7), (2.25, 0.55, 5), (3.0, 0.7, 4)),
+        ((0.0, 0.7, 3), (0.75, 0.7, 2), (1.5, 0.7, 1), (2.5, 1.0, 0)),
+    ),
+    "drive": (
+        ((0.0, 0.4, 0), (0.5, 0.4, 2), (1.0, 0.85, 4), (2.25, 0.4, 2), (2.75, 0.9, 0)),
+        ((0.25, 0.4, 0), (0.75, 0.4, 2), (1.25, 0.8, 4), (2.5, 0.5, 5), (3.0, 0.8, 4)),
+        ((0.0, 0.4, 4), (0.5, 0.4, 5), (1.0, 0.9, 7), (2.25, 0.4, 5), (2.75, 0.9, 4)),
+        ((0.0, 0.45, 4), (0.5, 0.45, 2), (1.0, 0.45, 1), (1.5, 0.9, 0), (3.0, 0.7, 2)),
+    ),
+    "city": (
+        ((0.0, 0.3, 0), (0.75, 0.3, 0), (1.5, 0.6, 3), (2.5, 0.4, 4), (3.0, 0.7, 3)),
+        ((0.25, 0.3, 2), (0.75, 0.3, 3), (1.5, 0.6, 4), (2.5, 0.45, 2), (3.25, 0.5, 0)),
+        ((0.0, 0.3, 4), (0.75, 0.3, 4), (1.5, 0.6, 5), (2.5, 0.4, 7), (3.0, 0.7, 5)),
+        ((0.25, 0.3, 4), (0.75, 0.3, 3), (1.5, 0.6, 2), (2.5, 0.4, 1), (3.0, 0.7, 0)),
+    ),
+    "cave": (
+        ((0.5, 0.65, 0), (1.5, 0.65, 2), (2.5, 1.0, 4)),
+        ((0.5, 0.6, 4), (1.5, 0.6, 3), (2.5, 1.0, 1)),
+        ((0.5, 0.65, 2), (1.5, 0.65, 4), (2.5, 1.0, 5)),
+        ((0.5, 0.6, 4), (1.5, 0.6, 2), (2.5, 1.0, 0)),
+    ),
+    "boss": (
+        ((0.0, 0.3, 0), (0.5, 0.3, 0), (1.0, 0.4, 3), (1.5, 0.8, 4), (2.75, 0.9, 2)),
+        ((0.0, 0.35, 4), (0.5, 0.35, 3), (1.0, 0.35, 2), (1.5, 0.8, 0), (2.75, 0.9, 1)),
+        ((0.0, 0.3, 4), (0.5, 0.3, 4), (1.0, 0.4, 5), (1.5, 0.8, 7), (2.75, 0.9, 5)),
+        ((0.0, 0.35, 4), (0.5, 0.35, 3), (1.0, 0.35, 2), (1.5, 0.35, 1), (2.0, 1.4, 0)),
+    ),
+}
+
+RHYTHMS = {
+    "menu": (0.0, 2.0),
+    "forest": (0.0, 1.5, 2.5),
+    "drive": (0.0, 0.75, 1.5, 2.5, 3.25),
+    "city": (0.0, 0.75, 1.75, 2.5, 3.25),
+    "cave": (0.0, 2.0),
+    "boss": (0.0, 0.5, 1.5, 2.0, 2.5, 3.5),
 }
 
 
 def midi_hz(note: float) -> float:
-    return 440.0 * (2.0 ** ((note - 69.0) / 12.0))
+    return 440.0 * 2.0 ** ((note - 69.0) / 12.0)
 
 
-def add_note(
-    samples: array,
-    start: float,
-    duration: float,
-    note: float,
-    amplitude: float,
-    voice: str = "warm",
-    attack: float = 0.015,
-    release: float = 0.12,
-    vibrato: float = 0.0,
-) -> None:
-    """Mix one enveloped oscillator note into a mono floating-point buffer."""
+def add_note(samples: array, start: float, duration: float, note: float,
+             amplitude: float, voice: str) -> None:
     first = max(0, int(start * SAMPLE_RATE))
     count = min(int(duration * SAMPLE_RATE), len(samples) - first)
     if count <= 0:
         return
     frequency = midi_hz(note)
-    phase_step = 2.0 * math.pi * frequency / SAMPLE_RATE
-    attack_samples = max(1, int(attack * SAMPLE_RATE))
-    release_samples = max(1, int(release * SAMPLE_RATE))
-    for offset in range(count):
-        remaining = count - offset
-        envelope = min(1.0, offset / attack_samples, remaining / release_samples)
-        t = offset / SAMPLE_RATE
-        phase = phase_step * offset
-        if vibrato:
-            phase += vibrato * math.sin(2.0 * math.pi * 5.0 * t) * t
-        fundamental = math.sin(phase)
-        if voice == "bell":
-            value = (fundamental + 0.34 * math.sin(phase * 2.01) + 0.13 * math.sin(phase * 3.97))
-            envelope *= math.exp(-4.2 * t / max(duration, 0.01))
-        elif voice == "sax":
-            # A reedy harmonic spectrum with a gentle breath-like attack.
-            vibrato_depth = 0.10 * min(1.0, t / 0.30)
-            reed_phase = phase + vibrato_depth * math.sin(2.0 * math.pi * 5.2 * t)
-            value = (0.62 * math.sin(reed_phase) + 0.25 * math.sin(2 * reed_phase)
-                     + 0.13 * math.sin(3 * reed_phase) + 0.06 * math.sin(4 * reed_phase))
-            envelope *= 0.88 + 0.12 * math.exp(-8 * t)
-        elif voice == "piano":
-            # Slightly stretched partials and a fast-decaying strike give the
-            # short notes a percussive, piano-like attack without a pad tail.
-            stretch = 0.00012
-            value = (
-                0.72 * fundamental
-                + 0.30 * math.sin(phase * 2.0 * (1.0 + stretch * 4))
-                + 0.16 * math.sin(phase * 3.0 * (1.0 + stretch * 9))
-                + 0.08 * math.sin(phase * 4.0 * (1.0 + stretch * 16))
-                + 0.035 * math.sin(phase * 5.0 * (1.0 + stretch * 25))
-            )
-            value += 0.08 * math.sin(phase * 8.0) * math.exp(-24.0 * t)
-            envelope *= math.exp(-2.4 * t)
-        elif voice == "nylon":
-            value = (0.85 * fundamental + math.exp(-7 * t) *
-                     (0.25 * math.sin(phase * 2) + 0.14 * math.sin(phase * 3)))
-            envelope *= math.exp(-2.2 * t)
-        elif voice == "bass":
-            value = 0.82 * fundamental + 0.18 * math.sin(phase * 2.0)
+    step = TAU * frequency / SAMPLE_RATE
+    harmonics = min(6, max(1, int((SAMPLE_RATE / 2 - 1) / frequency)))
+    attack = max(1, int(SAMPLE_RATE * (0.018 if voice == "lead" else 0.008)))
+    release = max(1, int(SAMPLE_RATE * min(0.10, duration * 0.35)))
+    for i in range(count):
+        t = i / SAMPLE_RATE
+        phase = step * i
+        envelope = min(1.0, i / attack, (count - i - 1) / release)
+        if voice == "bass":
+            value = 0.85 * math.sin(phase)
+            if harmonics >= 2:
+                value += 0.15 * math.sin(2 * phase)
+        elif voice == "chime":
+            value = math.sin(phase)
+            if harmonics >= 3:
+                value += 0.25 * math.sin(3 * phase)
+            envelope *= math.exp(-3.2 * t)
         else:
-            value = 0.78 * fundamental + 0.16 * math.sin(phase * 2.0) + 0.06 * math.sin(phase * 3.0)
-        samples[first + offset] += value * amplitude * envelope
+            if voice == "lead":
+                phase += 0.10 * min(1.0, t * 3) * math.sin(TAU * 5 * t)
+            value = math.sin(phase)
+            for harmonic in range(2, harmonics + 1):
+                value += math.sin(phase * harmonic) / (harmonic * harmonic)
+            if voice in ("drive", "lead"):
+                value = math.tanh(value * (2.2 if voice == "drive" else 1.5))
+            else:
+                envelope *= math.exp(-1.5 * t)
+        samples[first + i] += value * amplitude * envelope
 
 
-def add_drums(samples: array, bpm: int, energy: float, rng: random.Random) -> None:
-    beat = 60.0 / bpm
-    total_beats = BARS * BEATS_PER_BAR
-    if energy < 0.35:
-        return
-    for index in range(total_beats):
-        bar_beat = index % BEATS_PER_BAR
-        start = index * beat
-        if bar_beat in (0, 2):
-            # Soft, pitched kick with a short downward pitch sweep.
+def add_drums(samples: array, track: Track, rng: random.Random) -> None:
+    beat = 60.0 / track.bpm
+    for bar in range(BARS):
+        intensity = track.energy * (0.72 if 8 <= bar < 12 else 1.0)
+        for eighth in range(8):
+            start = (bar * 4 + eighth / 2) * beat
             first = int(start * SAMPLE_RATE)
-            count = min(int(0.20 * SAMPLE_RATE), len(samples) - first)
-            for i in range(max(0, count)):
-                t = i / SAMPLE_RATE
-                freq = 118.0 - 54.0 * min(1.0, t / 0.20)
-                samples[first + i] += math.sin(2.0 * math.pi * freq * t) * math.exp(-21.0 * t) * 0.18 * energy
-        if bar_beat in (1, 3) and energy > 0.5:
-            first = int((start + beat * 0.002) * SAMPLE_RATE)
-            count = min(int(0.105 * SAMPLE_RATE), len(samples) - first)
-            for i in range(max(0, count)):
-                t = i / SAMPLE_RATE
-                noise = rng.uniform(-1.0, 1.0)
-                tone = math.sin(2.0 * math.pi * 185.0 * t) * 0.22
-                samples[first + i] += (noise * 0.78 + tone) * math.exp(-32.0 * t) * 0.055 * energy
-        # A light golf-club tick on alternating eighth notes.
-        for subdivision in (0, 2):
-            if subdivision == 2 and energy < 0.7:
-                continue
-            tick_start = start + subdivision * beat / 4.0
-            first = int(tick_start * SAMPLE_RATE)
-            count = min(int(0.028 * SAMPLE_RATE), len(samples) - first)
-            for i in range(max(0, count)):
-                t = i / SAMPLE_RATE
-                samples[first + i] += rng.uniform(-1.0, 1.0) * math.exp(-95.0 * t) * 0.022 * energy
+            if eighth % 2 == 0 and eighth in (0, 4):
+                count = min(int(0.20 * SAMPLE_RATE), len(samples) - first)
+                for i in range(max(0, count)):
+                    t = i / SAMPLE_RATE
+                    phase = TAU * (110 * t - 145 * t * t)
+                    samples[first + i] += math.sin(phase) * math.exp(-19 * t) * 0.24 * intensity
+            if eighth in (2, 6):
+                count = min(int(0.12 * SAMPLE_RATE), len(samples) - first)
+                for i in range(max(0, count)):
+                    t = i / SAMPLE_RATE
+                    noise = rng.uniform(-1, 1)
+                    samples[first + i] += (noise * 0.7 + math.sin(TAU * 185 * t) * 0.3) * math.exp(-25 * t) * 0.12 * intensity
+            if track.energy >= 0.65 or eighth % 2 == 0:
+                count = min(int(0.035 * SAMPLE_RATE), len(samples) - first)
+                previous = 0.0
+                for i in range(max(0, count)):
+                    t = i / SAMPLE_RATE
+                    noise = rng.uniform(-1, 1)
+                    samples[first + i] += (noise - previous) * math.exp(-90 * t) * 0.025 * intensity
+                    previous = noise
 
 
-def add_shot_phrase(samples: array, start: float, beat: float, tonic: int,
-                    landing: int, voice: str) -> None:
-    # Two pickups, contact, then a beat of flight before the ball lands.
-    for onset, length, offset, gain in (
-        (0.25, 0.22, 2, 0.10), (0.625, 0.25, 4, 0.115),
-        (1, 0.45, 9, 0.18), (2.5, 0.48, landing, 0.135),
-    ):
-        add_note(samples, start + onset * beat, length * beat, tonic + offset,
-                 gain, voice=voice, attack=0.028,
-                 release=0.075)
-
-
-def connected_length(onset: float, length: float, next_onset: float) -> float:
-    gap = next_onset - onset - length
-    if 0 <= gap <= 0.22:
-        return next_onset - onset + 0.04
-    return length
-
-
-def compose_menu(root: int, bpm: int) -> array:
-    """A quiet saxophone waltz; pitches are semitones above the tonic."""
-    beat = 60.0 / bpm
-    # Each bar pairs a broken chord with (onset, duration, pitch) lead notes.
-    opening = (
-        ((0, 7, 16), ((0.5, 0.9, 4), (1.5, 0.45, 7), (2, 0.9, 9))),
-        ((5, 9, 16), ((0, 1.8, 7), (2, 0.75, 4))),
-        ((2, 9, 17), ((0.5, 0.9, 2), (1.5, 0.5, 4), (2, 0.9, 5))),
-        ((-5, 7, 14), ((0, 2.25, 2),)),
-    )
-    middle = (
-        ((-3, 4, 12), ((0, 1.4, 9), (1.5, 1.2, 12))),
-        ((4, 11, 19), ((0, 0.9, 11), (1, 0.8, 7), (2, 0.8, 4))),
-        ((5, 12, 16), ((0.5, 1.3, 5), (2, 0.8, 9))),
-        ((-5, 7, 14), ((0, 1.6, 7), (2, 0.65, 2))),
-    )
-    cadence = (
-        ((5, 9, 16), ((0, 1.4, 5), (1.5, 0.9, 4))),
-        ((0, 7, 16), ((0, 0.8, 2), (1, 1.7, 0))),
-    )
-    score = opening * 2 + middle + opening[:2] + cadence
-    samples = array("f", [0.0]) * int(len(score) * 3 * beat * SAMPLE_RATE)
-    for bar_index, (chord, melody) in enumerate(score):
-        start = bar_index * 3 * beat
-        for offset, onset, length, gain in zip(chord, (0, 0.9, 1.7),
-                                               (1.8, 1.1, 0.95), (0.075, 0.050, 0.038)):
-            add_note(samples, start + onset * beat, length * beat, root - 12 + offset,
-                     gain, voice="piano", attack=0.008, release=0.10)
-        for onset, offset in ((0.75, chord[1]), (2.0, chord[2])):
-            add_note(samples, start + onset * beat, 0.48 * beat, root + 12 + offset,
-                     0.065, voice="piano", attack=0.006, release=0.08)
-        if bar_index % 2:
-            add_note(samples, start + 1.35 * beat, 0.60 * beat, root + chord[1],
-                     0.035, voice="nylon", attack=0.015, release=0.12)
-        if bar_index % 4 == 2:
-            add_note(samples, start + 2.65 * beat, 0.28 * beat, root + 12 + chord[2],
-                     0.025, voice="bell", attack=0.008)
-        if bar_index in (0, 12):
-            add_shot_phrase(samples, start, beat, root + 12,
-                            4 if bar_index == 0 else 0, "sax")
-            continue
-        for index, (onset, length, offset) in enumerate(melody):
-            if index + 1 < len(melody):
-                length = connected_length(onset, length, melody[index + 1][0])
-            add_note(samples, start + onset * beat, length * beat, root + 12 + offset,
-                     0.15, voice="sax", attack=0.040, release=0.22)
-    normalize_and_loop(samples, target_peak=0.53)
-    return samples
-
-
-def compose_track(name: str, settings: tuple[int, int, bool, float, int]) -> array:
-    root_note, bpm, minor, energy, seed = settings
-    if name == "menu_theme":
-        return compose_menu(root_note, bpm)
-    rng = random.Random(seed)
-    beat = 60.0 / bpm
-    bar = beat * BEATS_PER_BAR
-    duration = BARS * bar
-    samples = array("f", [0.0]) * int(duration * SAMPLE_RATE)
-
-    scale = (0, 2, 3, 5, 7, 8, 10) if minor else (0, 2, 4, 5, 7, 9, 11)
+def compose_track(name: str, track: Track) -> array:
+    beat = 60.0 / track.bpm
+    samples = array("f", [0.0]) * int(BARS * BEATS_PER_BAR * beat * SAMPLE_RATE)
+    scale = (0, 2, 3, 5, 7, 8, 10) if track.minor else (0, 2, 4, 5, 7, 9, 11)
+    progression = (0, 5, 3, 6) if track.minor else (0, 3, 5, 4)
+    if name in ("ambient_cave_loop", "boss_battle"):
+        progression = (0, 3, 5, 6)
 
     def pitch(degree: int) -> int:
         octave, index = divmod(degree, len(scale))
-        return root_note + 12 * octave + scale[index]
+        return track.root + 12 * octave + scale[index]
 
-    progression = (0, 3, 5, 4, 0, 3, 1, 4, 5, 2, 3, 4, 0, 3, 4, 0)
-    a, b, c, d, e = HOOKS[name]
-    phrases = (
-        (a, b, c, d, e), (e, d, c, 3, 2),
-        (a, b, c, d, e), (c, b, 2, 1, 4),
-        (a, b, c, d, e), (e, d, c, 5, 3),
-        (b, c, d, e, 5), (5, 4, 2, 1, 4),
-        (5, 7, 9, 8, 7), (6, 4, 2, 4, 6),
-        (5, 7, 8, 7, 5), (4, 3, 2, 1, 4),
-        (a, b, c, d, e), (e, d, c, 5, 3),
-        (4, 5, 4, 2, 1), (2, 1, 0, 1, 0),
-    )
-    # (Onset, length) in beats. Quiet calls leave space; replies land and hold.
-    if energy < 0.35:
-        call = ((0, 0.9), (1, 0.42), (1.5, 0.42), (2, 0.85), (3, 0.55))
-    else:
-        call = ((0, 0.68), (0.75, 0.22), (1, 0.44), (1.5, 1.28), (3, 0.62))
-    reply = ((0.5, 0.42), (1, 0.43), (1.5, 0.38), (2, 0.42), (2.5, 1.24))
-
-    for i, (chord, phrase) in enumerate(zip(progression, phrases, strict=True)):
-        start = i * bar
-        add_note(samples, start, beat * 0.86, pitch(chord) - 12, 0.105, voice="bass")
-        if i % 4 != 3 or energy >= 0.7:
-            add_note(samples, start + 2.5 * beat, beat * 0.48,
-                     pitch(chord + 4) - 12, 0.08, voice="bass")
-
-        piano_pattern = (
-            ((0.5, 0.34, 4), (1.5, 0.32, 2), (2.5, 0.34, 1), (3.25, 0.48, 2))
-            if i % 2 == 0 else
-            ((0.25, 0.34, 2), (1.25, 0.32, 4), (2.0, 0.34, 2), (3.0, 0.48, 4))
-        )
-        for onset, length, interval in piano_pattern:
-            add_note(samples, start + onset * beat, length * beat,
-                     pitch(chord + interval) + 12, 0.065, voice="piano",
-                     attack=0.006, release=0.08)
-
-        if i % 2:
-            add_note(samples, start + 1.75 * beat, 0.56 * beat,
-                     pitch(chord + 2), 0.035, voice="nylon", attack=0.015, release=0.12)
-        if energy >= 0.7:
-            add_note(samples, start + 2.75 * beat, 0.40 * beat,
-                     pitch(chord + 4), 0.040, voice="nylon", attack=0.015, release=0.10)
-
-        forest = name == "forest_theme"
-        if forest and i % 4 == 2:
-            add_note(samples, start + 3.25 * beat, 0.28 * beat,
-                     pitch(chord + 4) + 12, 0.025, voice="bell", attack=0.008)
-        if forest and i % 4 == 0:
-            add_shot_phrase(samples, start, beat, root_note + 12,
-                            (4, 7, 5, 0)[i // 4], "sax")
-            continue
-        if forest and i % 4 == 3:
-            add_note(samples, start + 3.5 * beat, beat * 0.32,
-                     pitch(progression[(i + 1) % BARS] - 1) - 12, 0.07, voice="bass")
-        rhythm = reply if i % 2 else call
-        for j, (degree, (onset, length)) in enumerate(zip(phrase, rhythm, strict=True)):
-            note = pitch(degree) + 12
-            passing = None
-            if j + 1 < len(phrase):
-                next_onset = rhythm[j + 1][0]
-                gap = next_onset - onset - length
-                if 0 <= gap <= 0.22 and abs(phrase[j + 1] - degree) >= 3 and length >= 0.35:
-                    passing = (next_onset - 0.20, degree + (1 if phrase[j + 1] > degree else -1))
-                    length = passing[0] - onset + 0.04
-                else:
-                    length = connected_length(onset, length, next_onset)
-            add_note(samples, start + onset * beat, length * beat, note,
-                     0.16 if j in (0, 4) else 0.135, voice="sax",
-                     attack=0.040, release=0.16)
-            if passing:
-                add_note(samples, start + passing[0] * beat, 0.24 * beat,
-                         pitch(passing[1]) + 12, 0.10, voice="sax",
-                         attack=0.035, release=0.14)
-            if not forest and j == 0 and i % 2 == 0:
-                add_note(samples, start + onset * beat, 0.45 * beat, note + 12,
-                         0.048, voice="bell", attack=0.004)
-
-    add_drums(samples, bpm, energy, rng)
-
+    for bar in range(BARS):
+        start = bar * 4 * beat
+        chord = progression[bar % 4]
+        breakdown = 8 <= bar < 12
+        chorus = 4 <= bar < 8 or bar >= 12
+        rhythm_voice = "clean" if track.style in ("menu", "forest", "cave") else "drive"
+        rhythm = RHYTHMS[track.style]
+        if name == "boss_battle":
+            rhythm += (1.0, 3.0)
+        for onset in rhythm:
+            if breakdown and onset not in (0.0, 2.0):
+                continue
+            duration = (0.60 if rhythm_voice == "clean" else 0.32) * beat
+            gain = 0.055 * (0.7 if breakdown else 1.0)
+            add_note(samples, start + onset * beat, duration, pitch(chord), gain, rhythm_voice)
+            add_note(samples, start + onset * beat, duration, pitch(chord + 4), gain * 0.65, rhythm_voice)
+        for onset, degree in ((0.0, chord), (1.5, chord + 4), (2.0, chord), (3.0, chord + 4)):
+            if breakdown and onset in (1.5, 3.0):
+                continue
+            add_note(samples, start + onset * beat, 0.40 * beat,
+                     pitch(degree) - 12, 0.12, "bass")
+        if name == "ambient_cave_loop":
+            for onset, degree in ((0.25, 0), (1.25, 2), (2.25, 4), (3.25, 2)):
+                add_note(samples, start + onset * beat, 0.4 * beat,
+                         pitch(chord + degree) + 12, 0.025, "chime")
+        for onset, duration, degree in MELODIES[track.style][bar % 4]:
+            lead_note = pitch(chord + degree) + 12
+            voice = "clean" if track.style in ("menu", "forest", "cave") else "lead"
+            add_note(samples, start + onset * beat, duration * beat, lead_note, 0.11, voice)
+            if track.style == "cave" and onset + 0.5 + duration < 4:
+                add_note(samples, start + (onset + 0.5) * beat, duration * beat,
+                         lead_note, 0.025, "chime")
+            elif chorus and track.energy >= 0.70:
+                add_note(samples, start + onset * beat, duration * beat,
+                         pitch(chord + degree + 2) + 12, 0.035, "lead")
+    add_drums(samples, track, random.Random(track.seed))
     normalize_and_loop(samples)
     return samples
 
 
 def normalize_and_loop(samples: array, target_peak: float = 0.78) -> None:
+    fade = min(int(0.012 * SAMPLE_RATE), len(samples) // 2)
+    if fade > 1:
+        for i in range(fade):
+            gain = i / (fade - 1)
+            samples[i] *= gain
+            samples[-i - 1] *= gain
     peak = max((abs(value) for value in samples), default=0.0)
     if peak:
         scale = target_peak / peak
         for i in range(len(samples)):
             samples[i] *= scale
-    # Overlap the tail into the head so the last sample resolves into the first.
-    fade = min(int(0.075 * SAMPLE_RATE), len(samples) // 8)
-    if fade > 1:
-        head = samples[:fade]
-        tail = samples[-fade:]
-        overlap = array("f")
-        for i in range(fade):
-            phase = (i / (fade - 1)) * (math.pi / 2.0)
-            overlap.append(tail[i] * math.cos(phase) + head[i] * math.sin(phase))
-        samples[:] = samples[fade:-fade] + overlap
 
 
 def write_wav(name: str, samples: array) -> Path:
@@ -364,40 +256,26 @@ def get_ffmpeg() -> str | None:
     return ffmpeg
 
 
-def maybe_encode_ogg(wav_path: Path) -> bool:
-    ffmpeg = get_ffmpeg()
-    if not ffmpeg:
-        return False
-    ogg_path = wav_path.with_suffix(".ogg")
-    result = subprocess.run(
-        [ffmpeg, "-y", "-loglevel", "error", "-i", str(wav_path), "-c:a", "libvorbis", "-q:a", "5", str(ogg_path)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode:
-        print(f"  OGG skipped ({result.stderr.strip() or 'encoder unavailable'})")
-        return False
-    return True
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate the original Chip Savage procedural soundtrack.")
-    parser.add_argument("--no-ogg", action="store_true", help="write WAV only; OGG is generated automatically when ffmpeg is available")
+    parser = argparse.ArgumentParser(description="Generate the original Chip Savage arcade-rock soundtrack.")
+    parser.add_argument("--no-ogg", action="store_true", help="write WAV only; existing OGG files will not be updated")
     args = parser.parse_args()
+    ffmpeg = None if args.no_ogg else get_ffmpeg()
+    if not args.no_ogg and not ffmpeg:
+        raise RuntimeError("ffmpeg is required to update OGG files; install it or explicitly use --no-ogg")
 
-    outputs = []
-    for name, settings in ARRANGEMENTS.items():
-        samples = compose_track(name, settings)
+    for name, track in ARRANGEMENTS.items():
+        samples = compose_track(name, track)
         path = write_wav(name, samples)
-        encoded = maybe_encode_ogg(path) if not args.no_ogg else False
-        size_mb = path.stat().st_size / (1024 * 1024)
-        print(f"{name}: {len(samples) / SAMPLE_RATE:.1f}s WAV, {size_mb:.2f} MiB" + (" + OGG" if encoded else ""))
-        outputs.append(path)
+        if ffmpeg:
+            subprocess.run(
+                [ffmpeg, "-y", "-loglevel", "error", "-i", str(path),
+                 "-c:a", "libvorbis", "-q:a", "5", str(path.with_suffix(".ogg"))],
+                check=True,
+            )
+        print(f"{name}: {len(samples) / SAMPLE_RATE:.1f}s WAV" + (" + OGG" if ffmpeg else ""), flush=True)
 
-    print(f"\nGenerated {len(outputs)} original loops in {MUSIC_DIR}")
-    if not get_ffmpeg() and not args.no_ogg:
-        print("ffmpeg not found: WAV files are game-ready; install ffmpeg and rerun to add compact OGG versions.")
+    print(f"\nGenerated {len(ARRANGEMENTS)} original loops in {MUSIC_DIR}")
 
 
 if __name__ == "__main__":
