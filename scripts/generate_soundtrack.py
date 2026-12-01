@@ -1,7 +1,7 @@
 """Generate original, loop-ready Chip Savage music using only Python's standard library.
 
-The arrangements combine synthesized saxophone leads, piano counterlines,
-round bass, and a restrained breakbeat. Run from the repository root with the
+The arrangements combine synthesized saxophone leads, piano and nylon-guitar
+counterlines, round bass, and a restrained breakbeat. Run from the repository root with the
 selected Python interpreter. WAV output is intentional; the game can play WAV
 directly and will prefer an optional OGG alongside it.
 """
@@ -164,6 +164,13 @@ def add_shot_phrase(samples: array, start: float, beat: float, tonic: int,
                  release=0.075)
 
 
+def connected_length(onset: float, length: float, next_onset: float) -> float:
+    gap = next_onset - onset - length
+    if 0 <= gap <= 0.22:
+        return next_onset - onset + 0.04
+    return length
+
+
 def compose_menu(root: int, bpm: int) -> array:
     """A quiet saxophone waltz; pitches are semitones above the tonic."""
     beat = 60.0 / bpm
@@ -195,13 +202,21 @@ def compose_menu(root: int, bpm: int) -> array:
         for onset, offset in ((0.75, chord[1]), (2.0, chord[2])):
             add_note(samples, start + onset * beat, 0.48 * beat, root + 12 + offset,
                      0.065, voice="piano", attack=0.006, release=0.08)
+        if bar_index % 2:
+            add_note(samples, start + 1.35 * beat, 0.60 * beat, root + chord[1],
+                     0.035, voice="nylon", attack=0.015, release=0.12)
+        if bar_index % 4 == 2:
+            add_note(samples, start + 2.65 * beat, 0.28 * beat, root + 12 + chord[2],
+                     0.025, voice="bell", attack=0.008)
         if bar_index in (0, 12):
             add_shot_phrase(samples, start, beat, root + 12,
                             4 if bar_index == 0 else 0, "sax")
             continue
-        for onset, length, offset in melody:
+        for index, (onset, length, offset) in enumerate(melody):
+            if index + 1 < len(melody):
+                length = connected_length(onset, length, melody[index + 1][0])
             add_note(samples, start + onset * beat, length * beat, root + 12 + offset,
-                     0.15, voice="sax", attack=0.030, release=0.19)
+                     0.15, voice="sax", attack=0.040, release=0.22)
     normalize_and_loop(samples, target_peak=0.53)
     return samples
 
@@ -258,7 +273,17 @@ def compose_track(name: str, settings: tuple[int, int, bool, float, int]) -> arr
                      pitch(chord + interval) + 12, 0.065, voice="piano",
                      attack=0.006, release=0.08)
 
+        if i % 2:
+            add_note(samples, start + 1.75 * beat, 0.56 * beat,
+                     pitch(chord + 2), 0.035, voice="nylon", attack=0.015, release=0.12)
+        if energy >= 0.7:
+            add_note(samples, start + 2.75 * beat, 0.40 * beat,
+                     pitch(chord + 4), 0.040, voice="nylon", attack=0.015, release=0.10)
+
         forest = name == "forest_theme"
+        if forest and i % 4 == 2:
+            add_note(samples, start + 3.25 * beat, 0.28 * beat,
+                     pitch(chord + 4) + 12, 0.025, voice="bell", attack=0.008)
         if forest and i % 4 == 0:
             add_shot_phrase(samples, start, beat, root_note + 12,
                             (4, 7, 5, 0)[i // 4], "sax")
@@ -269,9 +294,22 @@ def compose_track(name: str, settings: tuple[int, int, bool, float, int]) -> arr
         rhythm = reply if i % 2 else call
         for j, (degree, (onset, length)) in enumerate(zip(phrase, rhythm, strict=True)):
             note = pitch(degree) + 12
+            passing = None
+            if j + 1 < len(phrase):
+                next_onset = rhythm[j + 1][0]
+                gap = next_onset - onset - length
+                if 0 <= gap <= 0.22 and abs(phrase[j + 1] - degree) >= 3 and length >= 0.35:
+                    passing = (next_onset - 0.20, degree + (1 if phrase[j + 1] > degree else -1))
+                    length = passing[0] - onset + 0.04
+                else:
+                    length = connected_length(onset, length, next_onset)
             add_note(samples, start + onset * beat, length * beat, note,
                      0.16 if j in (0, 4) else 0.135, voice="sax",
-                     attack=0.028, release=0.07)
+                     attack=0.040, release=0.16)
+            if passing:
+                add_note(samples, start + passing[0] * beat, 0.24 * beat,
+                         pitch(passing[1]) + 12, 0.10, voice="sax",
+                         attack=0.035, release=0.14)
             if not forest and j == 0 and i % 2 == 0:
                 add_note(samples, start + onset * beat, 0.45 * beat, note + 12,
                          0.048, voice="bell", attack=0.004)
