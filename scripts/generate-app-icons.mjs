@@ -46,15 +46,15 @@ await fs.writeFile(logoSvgPath, logoSvg, 'utf8');
 const logo = await sharp(Buffer.from(logoSvg)).png().toBuffer();
 
 async function foreground(subjectSize) {
-    const subject = await sharp(portrait)
-        .resize(subjectSize, subjectSize, { fit: 'contain', background: transparent, kernel: 'nearest' })
+    const subject = await sharp(logo)
+        .resize(subjectSize, subjectSize)
         .png().toBuffer();
     return sharp({ create: { width: size, height: size, channels: 4, background: transparent } })
         .composite([{ input: subject, left: (size - subjectSize) / 2, top: (size - subjectSize) / 2 }])
         .png().toBuffer();
 }
 
-const adaptiveForeground = await foreground(440);
+const adaptiveForeground = await foreground(420);
 const maskableForeground = await foreground(560);
 const { data, info } = await sharp(adaptiveForeground).raw().toBuffer({ resolveWithObject: true });
 let opaquePixels = 0;
@@ -63,10 +63,10 @@ for (let row = 0; row < info.height; row++) {
         if (data[(row * info.width + column) * 4 + 3] === 0) continue;
         opaquePixels++;
         assert.ok(Math.hypot(column + 0.5 - size / 2, row + 0.5 - size / 2) <= size * 33 / 108,
-            'Chip must remain inside the adaptive icon safe circle');
+            'Logo must remain inside the adaptive icon safe circle');
     }
 }
-assert.ok(opaquePixels > 10000, 'Foreground must contain visible character artwork');
+assert.ok(opaquePixels > 10000, 'Foreground must contain visible logo artwork');
 
 const maskable = await sharp({ create: { width: size, height: size, channels: 3, background } })
     .composite([{ input: maskableForeground }]).png().toBuffer();
