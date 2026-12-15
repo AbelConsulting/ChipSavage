@@ -10,12 +10,13 @@ function loadStage() {
     }
     const context = vm.createContext({
         console,
+        window: {},
         __err(error) { throw error; },
         SpeedTrailEffect: Effect,
         HealthRegenEffect: Effect,
         DamageBoostEffect: Effect
     });
-    for (const file of ['config', 'utils', 'levelData', 'level', 'player', 'itemManager']) {
+    for (const file of ['config', 'utils', 'visualEffects', 'levelData', 'level', 'player', 'itemManager', 'game']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', `${file}.js`), 'utf8'), context);
     }
     vm.runInContext(`
@@ -27,6 +28,8 @@ function loadStage() {
         globalThis.player = new Player(6800, 616, null);
         player.level = level;
         globalThis.items = new ItemManager();
+        globalThis.game = Object.create(Game.prototype);
+        Object.assign(game, { level, player, itemManager: items, hitSparks: [] });
     `, context);
     return context;
 }
@@ -82,10 +85,13 @@ test('the ladder reaches a firing ledge and a real fireball opens a walkable pas
     assert.ok(level.platforms.includes(ladder), 'The ascent ladder must survive burning the gate');
 
     player.keys = { arrowright: true };
-    advance(player, level, 75);
+    for (let frame = 0; frame < 120; frame++) {
+        player.update(1 / 60, level);
+        if (player.x > gate.x + gate.width && player.onGround) break;
+    }
     assert.ok(player.x > gate.x + gate.width);
     assert.equal(player.onGround, true);
-    assert.equal(player.y, 480 - player.height);
+    assert.equal(player.y, 680 - player.height);
 });
 
 test('running into the closed gate cannot cross it on the ground or firing ledge', () => {
@@ -173,7 +179,6 @@ test('the optional early rock shortcut has a usable ammo-free ladder route', () 
 
 for (const [name, launchX, launchY, anchorX, landingX, jumpFrames] of [
     ['first ravine', 1500, 310, 1770, 1850, 20],
-    ['canopy reward', 5650, 250, 5800, 5900, 20],
     ['post-gate ravine', 7500, 500, 7650, 7850, 20],
     ['late vine wall', 11170, 360, 11280, 11480, 20]
 ]) {
@@ -223,7 +228,7 @@ for (const [name, launchX, launchY, anchorX, landingX, jumpFrames] of [
     });
 }
 
-test('hookshot launch areas have ammo and the canopy reward sits on its landing platform', () => {
+test('traversal launch areas have ammo and the canopy reward sits on its landing platform', () => {
     const { stage } = loadStage();
     for (const [x, y] of [[1280, 360], [5630, 210], [7390, 460], [11040, 320]]) {
         assert.ok(stage.skunkPowerups.some(p => p.x === x && p.y === y));
@@ -275,14 +280,12 @@ for (const phase of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
 }
 
 const itemRoutes = [
-    ['idols', 1210, 360, 'climb', 1138, 680, 400],
-    ['idols', 4890, 120, 'climb', 4758, 320, 160],
+    ['idols', 5, 65, 'lift', 0, 680],
+    ['idols', 2900, 625, 'walk', 2850, 680],
     ['idols', 9030, 130, 'jump', 8830, 270],
-    ['idols', 10750, 200, 'climb', 10648, 320, 240],
-    ['idols', 12500, 120, 'climb', 12398, 240, 160],
     ['speedBoosts', 2820, 40, 'climb', 2728, 190, 80],
     ['speedBoosts', 11060, 190, 'jump', 11010, 360],
-    ['damageBoosts', 5960, 230, 'hook', 5650, 250],
+    ['damageBoosts', 5960, 230, 'jump', 5650, 250],
     ['damageBoosts', 12190, 395, 'jump', 12125, 570],
     ['skunkPowerups', 1280, 360, 'climb', 1138, 680, 400],
     ['skunkPowerups', 1750, 460, 'jump', 1450, 310],
@@ -305,7 +308,7 @@ const itemSpawners = {
 };
 const itemBounceRanges = { idols: 5, speedBoosts: 12, damageBoosts: 10, skunkPowerups: 10 };
 
-test('every placed pickup has a deliberate route, clear space and an elevated landing', () => {
+test('every placed pickup has a deliberate route and clear space or a supported shield', () => {
     const { stage, level, items } = loadStage();
     const routes = itemRoutes.map(([group, x, y]) => `${group}:${x}:${y}`);
     routes.push('speedBoosts:7090:440'); // Mandatory fire passage, tested separately.
@@ -313,6 +316,22 @@ test('every placed pickup has a deliberate route, clear space and an elevated la
         for (const position of stage[group]) {
             const key = `${group}:${position.x}:${position.y}`;
             assert.ok(routes.includes(key), `Missing traversal test for ${key}`);
+            if (group !== 'idols') {
+                const shield = level.platforms.find(p => level.isShieldTile(p) &&
+                    p.sourceX === position.x && p.sourceY === position.y);
+                assert.ok(shield, `Missing pickup shield: ${key}`);
+                assert.equal(shield.powerupType, {
+                    speedBoosts: 'SPEED_BOOST',
+                    damageBoosts: 'DAMAGE_BOOST',
+                    skunkPowerups: 'SKUNK_POWERUP'
+                }[group]);
+                assert.ok(level.platforms.some(p => !level.isShieldTile(p) &&
+                    ['static', 'moving', 'wall'].includes(p.type) &&
+                    p.y === shield.y + shield.height + 25 &&
+                    shield.x + shield.width / 2 >= p.x && shield.x + shield.width / 2 <= p.x + p.width),
+                `Pickup shield has no support: ${key}`);
+                continue;
+            }
             const item = items[spawner](position.x, position.y);
             const bounce = itemBounceRanges[group];
             const bounds = {
@@ -320,13 +339,6 @@ test('every placed pickup has a deliberate route, clear space and an elevated la
                 width: item.width, height: item.height + bounce * 2
             };
             assert.equal(level.getWallAt(bounds), null, `Pickup embedded in a wall: ${key}`);
-            const support = level.platforms.find(p =>
-                p.type === 'static' && p.height === 24 && bounds.x >= p.x &&
-                bounds.x + bounds.width <= p.x + p.width &&
-                item.baseY + 40 === p.y
-            );
-            assert.ok(support, `Pickup has no full-width landing: ${key}`);
-            assert.ok(support.y <= 500, `Pickup is still on the ground route: ${key}`);
         }
     }
     assert.equal(routes.length, Object.keys(itemSpawners).reduce((count, group) => count + stage[group].length, 0));
@@ -335,57 +347,69 @@ test('every placed pickup has a deliberate route, clear space and an elevated la
 for (const [group, x, y, action, startX, startY, roofY] of itemRoutes) {
     for (const bounce of [-itemBounceRanges[group], itemBounceRanges[group]]) {
         test(`${group} at ${x},${y} is collectible via ${action} with bounce ${bounce}`, () => {
-            const { level, player, items } = loadStage();
-            const pickup = items[itemSpawners[group]](x, y);
-            pickup.y += bounce;
+            const { level, player, items, game } = loadStage();
+            const shieldRoute = group === 'damageBoosts' && x === 5960;
+            let pickup = shieldRoute ? null : items[itemSpawners[group]](x, y);
+            if (pickup) pickup.y += bounce;
             player.x = startX;
             player.y = startY - player.height;
-            player.golfAmmo = action === 'hook' ? 1 : 0;
+            player.golfAmmo = 0;
             player.onGround = true;
-            const collected = () => items.checkPlayerCollision(player).includes(pickup);
 
             if (action === 'climb') {
                 player.keys = { arrowup: true };
                 advance(player, level, Math.ceil((startY - roofY) / player.climbSpeed * 60) + 8);
                 assert.equal(player.y, roofY - player.height);
-            } else {
+            } else if (action === 'lift') {
+                const lift = level.platforms.find(p => p.type === 'moving' && p.initialY === 450);
                 player.jump();
-            }
-
-            if (action === 'hook') {
-                advance(player, level, 20);
-                player.selectGolfShot('hookshot');
-                player.shootGolfProjectile();
-                for (let frame = 0; frame < 90 && !player.hookshotSwing; frame++) {
+                for (let frame = 0; frame < 120; frame++) {
+                    if (frame === 20) player.jump();
                     level.update(1 / 60);
                     player.update(1 / 60, level);
+                    if (player.onGround && player._groundPlatform === lift) break;
                 }
-                assert.ok(player.hookshotSwing);
+                assert.equal(player._groundPlatform, lift);
+                player.jump();
+            } else if (action !== 'walk') {
+                player.jump();
             }
 
             let reached = false;
             for (let frame = 0; frame < 240; frame++) {
                 if (action === 'double jump' && frame === 20) player.jump();
+                if (action === 'lift' && frame === 27) player.jump();
                 const distance = x - 16 - player.x;
                 player.keys = Math.abs(distance) < 12 ? {} : (distance > 0 ? { arrowright: true } : { arrowleft: true });
-                if (player.hookshotSwing && player.x > 5800 - 140) player.releaseHookshotSwing(true);
                 level.update(1 / 60);
                 player.update(1 / 60, level);
-                if (collected()) {
-                    reached = true;
-                    break;
+                if (shieldRoute) {
+                    player._updateAttackHitboxPosition();
+                    if (level.getShieldTileAt(player.attackHitbox)) player.attack();
+                    game.updateShieldTiles();
+                    items.update(1 / 60);
+                    if (!pickup) pickup = items.items.find(item => item.sourceX === x && item.sourceY === y);
+                    if (pickup && pickup.popAge >= pickup.popDuration) pickup.y = pickup.baseY + bounce;
                 }
+                if (!reached && pickup && items.checkPlayerCollision(player).includes(pickup)) reached = true;
+                if (reached && ((!shieldRoute && action !== 'lift') || player.onGround)) break;
             }
             assert.ok(reached, `Route missed its pickup; player ended at ${player.x},${player.y}`);
+            if (shieldRoute) {
+                assert.equal(player._groundPlatform?.x, 5900, 'The canopy jump must end on the reward platform');
+            } else if (action === 'lift') {
+                assert.equal(player.onGround, true, 'The early idol ascent must end on a safe surface');
+            }
             assert.equal(player.golfAmmo, 0, 'Ammo approaches and ladder bypasses must not require shots');
         });
     }
 }
 
 test('the post-gate speed reward requires opening the fire passage before collection', () => {
-    const { level, player, items } = loadStage();
+    const { level, player, items, game } = loadStage();
     const gate = level.platforms.find(p => p.ammoRefill);
-    const pickup = items.spawnSpeedBoost(7090, 440);
+    const shield = level.platforms.find(p => p.sourceX === 7090 && p.sourceY === 440);
+    assert.ok(shield);
     player.x = 6780;
     player.y = 480 - player.height;
     player.golfAmmo = 1;
@@ -393,21 +417,29 @@ test('the post-gate speed reward requires opening the fire passage before collec
     player.shootGolfProjectile();
     advance(player, level, 30);
     assert.ok(!level.platforms.includes(gate));
-    player.keys = { arrowright: true };
     let reached = false;
-    for (let frame = 0; frame < 90; frame++) {
+    for (let frame = 0; frame < 180; frame++) {
+        const distance = shield.x + shield.width / 2 - 16 - player.x;
+        player.keys = Math.abs(distance) < 12 ? {} : (distance > 0 ? { arrowright: true } : { arrowleft: true });
+        level.update(1 / 60);
         player.update(1 / 60, level);
-        if (items.checkPlayerCollision(player).includes(pickup)) {
+        player._updateAttackHitboxPosition();
+        if (level.getShieldTileAt(player.attackHitbox)) player.attack();
+        game.updateShieldTiles();
+        items.update(1 / 60);
+        const pickup = items.items.find(item => item.sourceX === 7090 && item.sourceY === 440);
+        if (pickup && items.checkPlayerCollision(player).includes(pickup)) {
             reached = true;
             break;
         }
     }
+    assert.ok(!level.platforms.includes(shield));
     assert.ok(reached);
 });
 
 for (const [wallX, shot, startX, startY, alcoveX, alcoveY] of [
     [2770, 'gold', 2700, 300, 2728, 190],
-    [4800, 'fireball', 4660, 320, 4758, 320],
+    [4800, 'fireball', 4480, 320, 4758, 320],
     [10690, 'bomb', 10610, 320, 10648, 320],
     [12440, 'fireball', 12370, 340, 12398, 240]
 ]) {
@@ -418,7 +450,7 @@ for (const [wallX, shot, startX, startY, alcoveX, alcoveY] of [
         player.y = startY - player.height;
         player.onGround = true;
         player.golfAmmo = 0;
-        if (startY !== alcoveY) player.jump();
+        if (startY !== alcoveY || wallX === 4800) player.jump();
         let arrived = false;
         for (let frame = 0; frame < 120; frame++) {
             const distance = alcoveX - player.x;

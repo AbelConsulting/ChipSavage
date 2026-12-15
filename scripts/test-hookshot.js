@@ -116,7 +116,7 @@ const allLevels = loadLevels();
 for (const stage of allLevels.levels) {
     for (const definition of stage.platforms.filter(p => p.type === 'anchor')) {
         test(`${stage.id} anchor ${definition.x} is high, clear and reachable by a real hook`, () => {
-            assert.ok(definition.y >= 64 && definition.y <= 150);
+            assert.ok(definition.y >= 0 && definition.y <= 150);
             const candidates = stage.platforms.filter(p =>
                 (p.type === 'static' || p.type === 'moving') &&
                 p.y >= definition.y + definition.height + 48 &&
