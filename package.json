@@ -12,6 +12,7 @@
     "build:neon-ace": "node scripts/generate-neon-ace.mjs",
     "build:rose-goldentee": "node scripts/generate-neon-ace.mjs rose-goldentee",
     "build:gopher-boss": "node scripts/generate-neon-ace.mjs gopher-boss",
+    "build:divot-king": "node scripts/generate-neon-ace.mjs divot-king",
     "cap:add:android": "npm run build:web && npx cap add android",
     "cap:sync:android": "npm run build:web && npx cap sync android",
     "cap:open:android": "npx cap open android",

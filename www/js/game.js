@@ -1178,6 +1178,7 @@ class Game {
             this.bossDefeated = false;
             this._bossDefeatSlowdown = 0;
             this._bossEncounterTime = 0;
+            this._finalBossDefeat = null;
             this.exitPortal = null;
             this._portalHintFired = false;
             if (this.enemyManager) this.enemyManager.bossInstance = null;
@@ -1908,20 +1909,22 @@ class Game {
                     try {
                         // Pass boss name to warning overlay
                         const bossInst = this.enemyManager && this.enemyManager.bossInstance;
+                        const bossType = (bossInst && bossInst.enemyType)
+                            || (this.level && this.level.bossConfig && this.level.bossConfig.type)
+                            || 'BOSS';
                         if (this.ui.showBossWarning) {
                             this.ui.showBossWarning(
                                 bossInst ? bossInst.bossName : null,
                                 bossInst ? bossInst.bossTitle : null,
-                                this.level.bossConfig.taunt
+                                this.level.bossConfig.taunt,
+                                this.level.bossConfig.reply
                             );
                         }
                         // Boss spawn sound
                         if (this.audioManager && this.audioManager.playSound) {
-                            const bossType = (this.enemyManager && this.enemyManager.bossInstance && this.enemyManager.bossInstance.enemyType)
-                                || (this.level && this.level.bossConfig && this.level.bossConfig.type)
-                                || 'BOSS';
                             const spawnSound = (bossType !== 'BOSS' && /^BOSS\d+$/.test(bossType)) ? 'boss2_spawn' : 'boss_spawn';
                             this.audioManager.playSound(spawnSound, 0.8);
+                            if (bossType === 'BOSS10') this.audioManager.playSound('warning_alert', 0.7);
                         }
                         // Boss entrance screen shake
                         this.screenShake = new ScreenShake(0.8, 12);
@@ -1929,14 +1932,22 @@ class Game {
                         if (this.audioManager) {
                             (async () => {
                                 try {
-                                    if (this.audioManager.musicElements['boss_battle']) {
-                                        this.audioManager.playMusic('boss_battle', true);
-                                        // Also increase playback rate for extra intensity
-                                        if (this.audioManager.setMusicPlaybackRate) this.audioManager.setMusicPlaybackRate(1.5);
+                                    const bossMusic = bossType === 'BOSS10' ? 'boss_theme' : 'boss_battle';
+                                    if (bossType === 'BOSS10' && !this.audioManager.musicElements[bossMusic]) {
+                                        await this.audioManager.loadMusic(bossMusic, 'assets/audio/music/boss_theme.wav');
+                                    }
+                                    if (!this.bossEncountered || this.bossDefeated || this.enemyManager.bossInstance !== bossInst) return;
+                                    if (this.audioManager.musicElements[bossMusic]) {
+                                        this.audioManager.playMusic(bossMusic, true);
+                                        if (this.audioManager.setMusicPlaybackRate) this.audioManager.setMusicPlaybackRate(bossType === 'BOSS10' ? 1 : 1.5);
+                                    } else if (bossType === 'BOSS10') {
+                                        console.warn('Final boss music is unavailable:', bossMusic);
                                     }
                                 } catch (e) {
+                                    console.warn('Failed to start boss music:', e);
                                     // Fallback: just speed up current music
-                                    if (this.audioManager.setMusicPlaybackRate) this.audioManager.setMusicPlaybackRate(2.0);
+                                    if (this.bossEncountered && !this.bossDefeated && this.enemyManager.bossInstance === bossInst
+                                        && this.audioManager.setMusicPlaybackRate) this.audioManager.setMusicPlaybackRate(2.0);
                                 }
                             })();
                         }
@@ -1949,6 +1960,13 @@ class Game {
                 // Check if boss instance is dead
                 if (this.enemyManager.bossInstance && (this.enemyManager.bossInstance.health <= 0 || this.enemyManager.enemies.indexOf(this.enemyManager.bossInstance) === -1)) {
                      this.bossDefeated = true;
+                         const defeatedBoss = this.enemyManager.bossInstance;
+                         const isFinalBoss = defeatedBoss.enemyType === 'BOSS10';
+                         if (isFinalBoss) {
+                             defeatedBoss.divotPhase = 'defeated';
+                             defeatedBoss.defeatProgress = 0;
+                             this._finalBossDefeat = { boss: defeatedBoss, remaining: 3 };
+                         }
                          this.gameStats.bossesDefeated = (this.gameStats.bossesDefeated || 0) + 1;
                          // Analytics: boss defeat
                          try {
@@ -2005,6 +2023,7 @@ class Game {
                                 if (this.ui) {
                                     this.ui._bossDefeatedUntil = Date.now() + 3000;
                                     this.ui._bossDefeatedName = (this.enemyManager.bossInstance && this.enemyManager.bossInstance.bossName) || 'BOSS';
+                                    this.ui._bossDefeatedFinal = isFinalBoss;
                                 }
 
                                 // Brief slowdown effect for dramatic impact
@@ -2041,7 +2060,7 @@ class Game {
                             } catch (e) { __err('game', e); }
 
                             if (this.enemyManager) {
-                                this.enemyManager.spawningEnabled = true;
+                                this.enemyManager.spawningEnabled = !isFinalBoss;
                                 this.enemyManager.bossInstance = null;
                                 this.enemyManager.spawnTimer = 0;
                             // Reset music BPM and restore level music after boss defeat
@@ -2077,7 +2096,7 @@ class Game {
                 if (this.exitPortal) {
                     this.exitPortal.update(dt);
                     // Player walks into the portal to complete the level
-                    if (this.exitPortal.overlaps(this.player.x, this.player.y, this.player.width || 64, this.player.height || 64)) {
+                    if (!this._finalBossDefeat && this.exitPortal.overlaps(this.player.x, this.player.y, this.player.width || 64, this.player.height || 64)) {
                         this.completeLevel();
                         return;
                     }
@@ -2211,6 +2230,15 @@ class Game {
         const prevOnGround = !!this.player.onGround;
         const prevVY = this.player.velocityY;
         this.player.update(dt, this.level);
+        const bossArena = this._activeBossArena();
+        if (bossArena) {
+            this.player.x = Utils.clamp(this.player.x, bossArena.left, bossArena.right - this.player.width);
+        }
+        if (this._finalBossDefeat) {
+            this._finalBossDefeat.remaining = Math.max(0, this._finalBossDefeat.remaining - dt);
+            this._finalBossDefeat.boss.defeatProgress = Math.min(1, (3 - this._finalBossDefeat.remaining) / 1.2);
+            if (this._finalBossDefeat.remaining === 0) this._finalBossDefeat = null;
+        }
 
         // Movement-based environmental effects
         try {
@@ -3388,6 +3416,11 @@ class Game {
         return Math.max(0, (lockout - (Date.now() - this._gameOverTime)) / 1000);
     }
 
+    _activeBossArena() {
+        if (this.gameMode === 'survival' || !this.bossEncountered || (this.bossDefeated && !this._finalBossDefeat)) return null;
+        return this.level && this.level.bossConfig && this.level.bossConfig.arena;
+    }
+
     _performRespawn() {
         if (!this._pendingRespawn || !this.player) {
             this.isRespawning = false;
@@ -3414,12 +3447,18 @@ class Game {
         const backtrack = Math.max(220, Math.floor((this.level && this.level.width ? this.level.width : 10000) * 0.03));
         const targetX = Math.max(80, Math.floor(deathX - backtrack));
 
+        const arena = this._activeBossArena();
         let usedCheckpoint = false;
+        if (arena) {
+            this.player.x = arena.checkpointX;
+            this.player.y = arena.checkpointY;
+            usedCheckpoint = true;
+        }
         const levelSpawnPoints = (this.level && Array.isArray(this.level.spawnPoints))
             ? this.level.spawnPoints.filter((sp) => sp && typeof sp.x === 'number' && typeof sp.y === 'number')
             : [];
 
-        if (levelSpawnPoints.length > 0) {
+        if (!usedCheckpoint && levelSpawnPoints.length > 0) {
             const checkpoint = levelSpawnPoints
                 .filter((sp) => sp.x <= targetX)
                 .reduce((best, sp) => (!best || sp.x > best.x ? sp : best), null);
@@ -3566,7 +3605,27 @@ class Game {
 
         // Render game world (level, player, enemies) using logical coordinates
         this.level.draw(this.ctx, this.cameraX, this.cameraY, this.viewWidth, this.viewHeight);
+        const bossArena = this._activeBossArena();
+        if (bossArena) {
+            this.ctx.save();
+            this.ctx.strokeStyle = 'rgba(255, 215, 100, 0.8)';
+            this.ctx.lineWidth = 5;
+            this.ctx.setLineDash([12, 10]);
+            for (const x of [bossArena.left, bossArena.right]) {
+                this.ctx.beginPath();
+                this.ctx.moveTo(x - this.cameraX, 100 - this.cameraY);
+                this.ctx.lineTo(x - this.cameraX, 580 - this.cameraY);
+                this.ctx.stroke();
+            }
+            this.ctx.restore();
+        }
         this.enemyManager.draw(this.ctx, this.cameraX, this.cameraY);
+        if (this._finalBossDefeat) {
+            this.ctx.save();
+            this.ctx.translate(-this.cameraX, -this.cameraY);
+            this._finalBossDefeat.boss.drawDivotKing(this.ctx);
+            this.ctx.restore();
+        }
 
         // Draw FIFTH_BASIC and Boss thrown projectiles
         for (const enemy of this.enemyManager.getEnemies()) {

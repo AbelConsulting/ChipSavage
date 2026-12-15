@@ -95,6 +95,10 @@ class SpriteLoader {
             'gopher_walk': 4,
             'gopher_attack': 4,
             'gopher_hurt': 4,
+            'divot_king_idle': 4,
+            'divot_king_attack': 4,
+            'divot_king_throw': 4,
+            'divot_king_hurt': 4,
         };
         for (const prefix of CHAMPION_SPRITE_PREFIXES) {
             for (const state of ['idle', 'walk', 'attack', 'hurt']) {
@@ -351,6 +355,10 @@ class SpriteLoader {
             ['gopher_walk', 'assets/sprites/enemies/gopher_walk.png'],
             ['gopher_attack', 'assets/sprites/enemies/gopher_attack.png'],
             ['gopher_hurt', 'assets/sprites/enemies/gopher_hurt.png'],
+            ['divot_king_idle', 'assets/sprites/enemies/divot_king_idle.png'],
+            ['divot_king_attack', 'assets/sprites/enemies/divot_king_attack.png'],
+            ['divot_king_throw', 'assets/sprites/enemies/divot_king_throw.png'],
+            ['divot_king_hurt', 'assets/sprites/enemies/divot_king_hurt.png'],
 
             // Background / tile sprites
             ['ground_tile', 'assets/sprites/backgrounds/tiles/ground_tile.png'],

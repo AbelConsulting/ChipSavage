@@ -53,7 +53,7 @@ Same horizontal strip format. Standard enemies use 64 × 64 frames; bosses use 9
 | `boss8_` | 4 | 96 × 96 | `boss8_walk`, `boss8_attack`, `boss8_hurt` (no idle) |
 | `boss9_` | 4 | 96 × 96 | `boss9_idle`, `boss9_walk`, `boss9_attack`, `boss9_hurt` |
 
-The final boss, The Divot King (`BOSS10`), is drawn procedurally by the enemy renderer and does not require sprite sheets. His pennant, rake and throwing glove animate with the attack phase. The clump in the glove uses the same grass-and-soil drawing as the airborne divots.
+The final boss, The Divot King (`BOSS10`), uses four-frame 128 × 128 `divot_king_idle`, `divot_king_attack`, `divot_king_throw` and `divot_king_hurt` sheets. His burrow, attack warnings, turf shockwaves and falling crown remain procedural. Run `npm run build:divot-king` to regenerate the sheets from `sprites/characters/divot-king/source.png`.
 
 ---
 

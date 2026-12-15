@@ -133,3 +133,29 @@ test('victory narrative reflects optional cup sets and honors the story setting'
     context.ui.drawVictory(drawing.ctx, 100, { idolSetsCompleted: 10 });
     assert.ok(!drawing.text.includes('Every Golden Cup is home. The tour belongs to the players again.'));
 });
+
+test('final showdown and restored tour respect the story setting', () => {
+    const { context } = setup();
+    const { ui, levels, UIClass } = context;
+    const boss = levels[levels.length - 1].boss;
+    ui.showBossWarning('THE DIVOT KING', 'Terror of the Championship Green', boss.taunt, boss.reply);
+    let drawing = canvas();
+    ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
+    assert.ok(drawing.text.includes('FINAL SHOWDOWN'));
+    assert.ok(drawing.text.includes(`CHIP: "${boss.reply}"`));
+    ui.bossWarningTime = 0;
+    ui._bossDefeatedUntil = Date.now() + 3000;
+    ui._bossDefeatedName = 'THE DIVOT KING';
+    ui._bossDefeatedFinal = true;
+    drawing = canvas();
+    ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
+    assert.ok(drawing.text.includes('THE TOUR IS FREE'));
+    assert.ok(drawing.text.includes('The championship belongs to the players again.'));
+    UIClass.setStoryEnabled(false);
+    ui.showBossWarning('THE DIVOT KING', '', boss.taunt, boss.reply);
+    drawing = canvas();
+    ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
+    assert.ok(drawing.text.includes('FINAL SHOWDOWN'));
+    assert.ok(!drawing.text.includes(`CHIP: "${boss.reply}"`));
+    assert.ok(!drawing.text.includes('The championship belongs to the players again.'));
+});

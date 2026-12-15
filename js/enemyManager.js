@@ -77,6 +77,7 @@ class EnemyManager {
         }
 
         const boss = new Enemy(x, y, bossType, this.audioManager, bossConfig.spritePrefix);
+        if (bossConfig.arena) boss.arena = bossConfig.arena;
         if (typeof bossConfig.bossName === 'string' && bossConfig.bossName.trim()) {
             boss.bossName = bossConfig.bossName;
         }

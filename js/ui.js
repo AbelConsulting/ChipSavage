@@ -1931,8 +1931,10 @@ class UI {
         // Boss Warning Overlay
         if (this.bossWarningTime > Date.now()) {
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.3)'; // Dim bg slightly
-            ctx.fillRect(0, this.height/2 - 100, this.width, 200);
+            const introScale = Math.min(1, this.height / 600);
+            ctx.fillStyle = this._bossWarningFinal ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.3)';
+            ctx.fillRect(0, this.height / 2 - 110 * introScale, this.width,
+                (this._bossWarningFinal ? 320 : 210) * introScale);
 
             // Flashing effect
             if (Math.floor(Date.now() / 200) % 2 === 0) {
@@ -1941,36 +1943,41 @@ class UI {
                 ctx.fillStyle = '#FFFFFF';
             }
             
-            ctx.font = 'bold 80px Arial';
+            ctx.font = `bold ${80 * introScale}px Arial`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.shadowColor = 'black';
             ctx.shadowBlur = 10;
-            ctx.fillText('WARNING', this.width / 2, this.height / 2 - 20);
+            ctx.fillText('WARNING', this.width / 2, this.height / 2 - 20 * introScale);
             
             ctx.fillStyle = '#FFDD00';
-            ctx.font = `bold ${Math.min(40, Math.max(20, this.width / 25))}px Arial`;
+            ctx.font = `bold ${Math.min(40, Math.max(20, this.width / 25)) * introScale}px Arial`;
             ctx.shadowBlur = 0;
-            ctx.fillText('COURSE CHAMPION APPROACHING', this.width / 2, this.height / 2 + 50, this.width - 40);
+            ctx.fillText(this._bossWarningFinal ? 'FINAL SHOWDOWN' : 'COURSE CHAMPION APPROACHING', this.width / 2, this.height / 2 + 50 * introScale, this.width - 40);
 
             // Show boss name if available
             if (this._bossWarningName) {
                 ctx.fillStyle = '#FF4444';
-                ctx.font = 'bold 32px Arial';
+                ctx.font = `bold ${32 * introScale}px Arial`;
                 ctx.shadowColor = '#FF0000';
                 ctx.shadowBlur = 15;
-                ctx.fillText(this._bossWarningName, this.width / 2, this.height / 2 + 100);
+                ctx.fillText(this._bossWarningName, this.width / 2, this.height / 2 + 100 * introScale);
                 if (this._bossWarningTitle) {
                     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-                    ctx.font = '18px Arial';
+                    ctx.font = `${18 * introScale}px Arial`;
                     ctx.shadowBlur = 0;
-                    ctx.fillText(this._bossWarningTitle, this.width / 2, this.height / 2 + 130);
+                    ctx.fillText(this._bossWarningTitle, this.width / 2, this.height / 2 + 130 * introScale);
                 }
                 if (this._bossWarningTaunt) {
                     ctx.fillStyle = '#FFFFFF';
-                    ctx.font = 'italic 20px Arial';
+                    ctx.font = `italic ${20 * introScale}px Arial`;
                     ctx.shadowBlur = 0;
-                    ctx.fillText('"' + this._bossWarningTaunt + '"', this.width / 2, this.height / 2 + 160, this.width - 40);
+                    ctx.fillText('"' + this._bossWarningTaunt + '"', this.width / 2, this.height / 2 + 160 * introScale, this.width - 40);
+                }
+                if (this._bossWarningReply) {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = `italic ${20 * introScale}px Arial`;
+                    ctx.fillText('CHIP: "' + this._bossWarningReply + '"', this.width / 2, this.height / 2 + 187 * introScale, this.width - 40);
                 }
             }
             ctx.restore();
@@ -1999,6 +2006,25 @@ class UI {
             ctx.lineTo(this.width, this.height / 2 + 80);
             ctx.stroke();
 
+            if (this._bossDefeatedFinal) {
+                for (const direction of [-1, 1]) {
+                    const x = this.width / 2 + direction * Math.min(this.width * 0.38, 410);
+                    ctx.strokeStyle = '#FFE797';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(x, this.height / 2 + 55);
+                    ctx.lineTo(x, this.height / 2 - 60);
+                    ctx.stroke();
+                    ctx.fillStyle = '#38A75C';
+                    ctx.beginPath();
+                    ctx.moveTo(x, this.height / 2 - 60);
+                    ctx.lineTo(x - direction * 38, this.height / 2 - 46);
+                    ctx.lineTo(x, this.height / 2 - 30);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
             // Main text with glow
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -2007,20 +2033,26 @@ class UI {
             ctx.fillStyle = '#FFD700';
             const championBannerSize = Math.min(56, Math.max(30, this.width / 16));
             ctx.font = `bold ${championBannerSize}px Arial`;
-            ctx.fillText('CHAMPION DEFEATED', this.width / 2, this.height / 2 - 20, this.width - 40);
+            const celebration = this._bossDefeatedFinal ? 'THE TOUR IS FREE' : 'CHAMPION DEFEATED';
+            ctx.fillText(celebration, this.width / 2, this.height / 2 - 20, this.width - 40);
 
             // Boss name
             ctx.shadowBlur = 10;
             ctx.fillStyle = '#FFFFFF';
             ctx.font = `bold ${Math.min(28, Math.max(18, this.width / 30))}px Arial`;
-            ctx.fillText(bossName + ' CONCEDES', this.width / 2, this.height / 2 + 30, this.width - 40);
+            ctx.fillText(bossName + ' CONCEDES', this.width / 2, this.height / 2 + 25, this.width - 40);
+            if (this._bossDefeatedFinal && UI.isStoryEnabled()) {
+                ctx.fillStyle = '#FFE797';
+                ctx.font = `bold ${Math.min(18, Math.max(14, this.width / 45))}px Arial`;
+                ctx.fillText('The championship belongs to the players again.', this.width / 2, this.height / 2 + 55, this.width - 40);
+            }
 
             // Pulsing glow on the text
             const pulse = 0.6 + Math.sin(Date.now() * 0.005) * 0.4;
             ctx.globalAlpha = fadeAlpha * pulse * 0.3;
             ctx.fillStyle = '#FFD700';
             ctx.font = `bold ${championBannerSize + 4}px Arial`;
-            ctx.fillText('CHAMPION DEFEATED', this.width / 2, this.height / 2 - 20, this.width - 40);
+            ctx.fillText(celebration, this.width / 2, this.height / 2 - 20, this.width - 40);
 
             ctx.restore();
         }
@@ -2250,11 +2282,13 @@ class UI {
         }
     }
 
-    showBossWarning(bossName = null, bossTitle = null, taunt = null) {
+    showBossWarning(bossName = null, bossTitle = null, taunt = null, reply = null) {
         this.bossWarningTime = Date.now() + 3000;
         this._bossWarningName = bossName || null;
         this._bossWarningTitle = bossTitle || null;
         this._bossWarningTaunt = UI.isStoryEnabled() ? taunt : null;
+        this._bossWarningReply = UI.isStoryEnabled() ? reply : null;
+        this._bossWarningFinal = !!reply;
     }
 
     /**

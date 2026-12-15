@@ -14,8 +14,8 @@ function setup() {
     }
     vm.runInContext(`
         globalThis.loader = spriteLoader;
-        for (const prefix of ['boss', 'boss1', 'boss2', 'gopher', 'basic', ...CHAMPION_SPRITE_PREFIXES]) {
-            for (const state of ['idle', 'walk', 'attack', 'attack1', 'hurt']) {
+        for (const prefix of ['boss', 'boss1', 'boss2', 'gopher', 'divot_king', 'basic', ...CHAMPION_SPRITE_PREFIXES]) {
+            for (const state of ['idle', 'walk', 'attack', 'attack1', 'throw', 'hurt']) {
                 spriteLoader.sprites[prefix + '_' + state] = { width: 512, height: 128 };
             }
             delete spriteLoader.sprites.boss2_walk;
@@ -50,6 +50,92 @@ test('Municipal boss uses Big Iron artwork and the ground-slam combat type', () 
     }
     assert.equal(manager.spawnBoss(stage.boss, stage), boss);
     assert.equal(manager.enemies.length, 1);
+});
+
+test('Divot King sheets are preloaded, transparent, and packaged as four complete frames', async () => {
+    const sharp = require('sharp');
+    const { loader } = setup();
+    const loaded = new Map();
+    loader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
+    await loader.loadAllSprites();
+    for (const state of ['idle', 'attack', 'throw', 'hurt']) {
+        const key = `divot_king_${state}`;
+        const relative = `assets/sprites/enemies/${key}.png`;
+        assert.equal(loaded.get(key), relative);
+        assert.equal(loader.expectedFrames[key], 4);
+        const bytes = fs.readFileSync(path.join(__dirname, '..', relative));
+        assert.deepEqual(fs.readFileSync(path.join(__dirname, '..', 'www', relative)), bytes);
+        const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        assert.equal(info.width, 512);
+        assert.equal(info.height, 128);
+        const frames = new Set();
+        for (let frame = 0; frame < 4; frame++) {
+            let visible = 0;
+            const pixels = [];
+            for (let y = 0; y < 128; y++) {
+                for (let x = 0; x < 128; x++) {
+                    const i = (y * 512 + frame * 128 + x) * 4;
+                    if (data[i + 3] > 60) visible++;
+                    if (x === 0 || x === 127 || y === 0 || y === 127) {
+                        assert.equal(data[i + 3], 0, `${key} frame ${frame} touches its boundary`);
+                    }
+                    pixels.push(data[i], data[i + 1], data[i + 2], data[i + 3]);
+                }
+            }
+            assert.ok(visible > 1000, `${key} frame ${frame} is empty`);
+            frames.add(Buffer.from(pixels).toString('base64'));
+        }
+        assert.equal(frames.size, 4, `${key} contains repeated frames`);
+    }
+});
+
+test('Divot King poses follow the combat tells and preserve the falling crown', () => {
+    const context = setup();
+    vm.runInContext(`
+        globalThis.finalStage = LEVEL_CONFIGS.find(s => s.id === 'level_10_boss');
+        globalThis.king = new EnemyManager().spawnBoss(finalStage.boss, finalStage);
+    `, context);
+    const { king, loader } = context;
+    const calls = [];
+    const clips = [];
+    const ctx = new Proxy({
+        drawImage: (...args) => calls.push(args),
+        clip: (...args) => clips.push(args),
+        createLinearGradient: () => ({ addColorStop() {} })
+    }, {
+        get: (target, key) => key in target ? target[key] : () => {},
+        set: (target, key, value) => { target[key] = value; return true; }
+    });
+    const pose = (phase, timer, sheet, sourceX) => {
+        calls.length = 0;
+        king.divotPhase = phase;
+        king.divotTimer = timer;
+        king.drawDivotKing(ctx);
+        assert.equal(calls[0][0], loader.getSprite(`divot_king_${sheet}`));
+        assert.equal(calls[0][1], sourceX);
+    };
+    assert.equal(king.animations.idle.spriteSheet, loader.getSprite('divot_king_idle'));
+    pose('sweep_windup', 0.7, 'attack', 0);
+    pose('sweep_windup', 0.1, 'attack', 128);
+    pose('sweep', 0.17, 'attack', 256);
+    pose('barrage_windup', 0.7, 'throw', 0);
+    pose('barrage_windup', 0.1, 'throw', 128);
+    king.divotRecoveryAttack = 'barrage';
+    pose('recovery', 1.2, 'throw', 256);
+    king.defeatProgress = 0.5;
+    pose('defeated', 0, 'hurt', 0);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1][1], 40);
+    assert.ok(clips.some(args => args[0] === 'evenodd'));
+    calls.length = 0;
+    king.divotPhase = 'burrow';
+    king.drawDivotKing(ctx);
+    assert.equal(calls.length, 0);
+    loader.sprites.divot_king_attack = { width: 512, height: 128, _isPlaceholder: true };
+    king.divotPhase = 'sweep_windup';
+    king.divotTimer = 0.1;
+    king.drawDivotKing(ctx);
+    assert.equal(calls.length, 0);
 });
 
 test('Pine Valley playoff spawns the gopher in the arena with its own artwork', () => {

@@ -26,7 +26,7 @@ const ENEMY_TYPE_CONFIG = {
     'BOSS7': { prefix: 'boss7', size: { width: 128, height: 128 }, fallback: 'BASIC', attackAnim: 'boss7_attack', bossName: 'CADDIE CRUSHER', bossTitle: 'Captain of Eagle Ridge', ability: 'crystalBarrage' },
     'BOSS8': { prefix: 'boss8', size: { width: 128, height: 128 }, fallback: 'BASIC', attackAnim: 'boss8_attack', bossName: 'SAND TRAP', bossTitle: "Master of Devil's Dogleg", ability: 'charge' },
     'BOSS9': { prefix: 'boss9', size: { width: 128, height: 128 }, fallback: 'BASIC', attackAnim: 'boss9_attack', bossName: 'THE SCRATCH KING', bossTitle: 'Midnight Tour Champion', ability: 'projectile' },
-    'BOSS10': { prefix: 'boss10', size: { width: 128, height: 128 }, fallback: 'BASIC', bossName: 'THE DIVOT KING', bossTitle: 'Terror of the Championship Green', ability: 'divotKing' }
+    'BOSS10': { prefix: 'divot_king', size: { width: 128, height: 128 }, fallback: 'BASIC', bossName: 'THE DIVOT KING', bossTitle: 'Terror of the Championship Green', ability: 'divotKing' }
 };
 
 const HEAVY_BOSS_ATTACK_TYPES = new Set(['BOSS5', 'BOSS6', 'BOSS7', 'BOSS8', 'BOSS9']);
@@ -286,8 +286,9 @@ class Enemy {
         };
 
         const idle_sprite = getSpriteKeySafe(`${prefix}_idle`, fallbackPrefix ? `${fallbackPrefix}_idle` : null);
-        const walkName = !spriteLoader.getSprite(`${prefix}_walk`) && spriteLoader.getSprite(`${prefix}_run`)
-            ? `${prefix}_run` : `${prefix}_walk`;
+        const walkName = this.enemyType === 'BOSS10' ? `${prefix}_idle`
+            : !spriteLoader.getSprite(`${prefix}_walk`) && spriteLoader.getSprite(`${prefix}_run`)
+                ? `${prefix}_run` : `${prefix}_walk`;
         const walk_sprite = getSpriteKeySafe(walkName, fallbackPrefix ? `${fallbackPrefix}_walk` : null);
         
         // Get attack animation name (bosses have special naming)
@@ -1576,9 +1577,12 @@ class Enemy {
             const p = this.thrownProjectiles[i];
             p.x += p.velocityX * dt;
             p.y += p.velocityY * dt;
-            p.velocityY += Config.GRAVITY * 0.18 * dt; // gentle arc
+            p.velocityY += Config.GRAVITY * (p.gravityScale === undefined ? 0.18 : p.gravityScale) * dt;
             p.age += dt;
             if (p.age >= p.lifetime) { this.thrownProjectiles.splice(i, 1); continue; }
+            if (p.arena && (p.x < p.arena.left || p.x > p.arena.right)) {
+                this.thrownProjectiles.splice(i, 1); continue;
+            }
             if (level && (p.x < -100 || p.x > level.width + 100 || p.y > level.height + 100)) {
                 this.thrownProjectiles.splice(i, 1); continue;
             }
@@ -1606,6 +1610,24 @@ class Enemy {
             if (proj.projectileShape === 'divot') {
                 ctx.rotate(proj.age * 5 * Math.sign(proj.velocityX));
                 this.drawTurfClump(ctx);
+                ctx.restore();
+                continue;
+            }
+            if (proj.projectileShape === 'turfWave') {
+                ctx.fillStyle = '#79502d';
+                ctx.strokeStyle = '#f6d263';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-proj.width / 2, proj.height / 2);
+                ctx.lineTo(-proj.width / 3, 0);
+                ctx.lineTo(-proj.width / 6, 4);
+                ctx.lineTo(0, -proj.height / 2);
+                ctx.lineTo(proj.width / 6, 4);
+                ctx.lineTo(proj.width / 3, 0);
+                ctx.lineTo(proj.width / 2, proj.height / 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
                 ctx.restore();
                 continue;
             }
@@ -1777,30 +1799,36 @@ class Enemy {
 
     updateDivotKing(dt, player, level) {
         this.bossAuraTimer += dt;
-        this.bossEnraged = this.health <= this.maxHealth * 0.5;
-        this.bossPhase = this.bossEnraged ? 2 : 1;
+        this.bossDesparate = this.health <= this.maxHealth * 0.25;
+        this.bossEnraged = this.health <= this.maxHealth * 0.6;
+        this.bossPhase = this.bossDesparate ? 3 : this.bossEnraged ? 2 : 1;
+        const left = this.arena ? this.arena.left : 0;
+        const right = this.arena ? this.arena.right : level.width;
         this.velocityX = 0;
         this.isAttacking = false;
         if (this.thrownProjectiles.length) this._updateThrownProjectiles(dt, level);
 
         if (!this.bossEntranceDone) {
             this.bossEntranceTimer += dt;
-            if (this.bossEntranceTimer >= 1.5) this.bossEntranceDone = true;
+            if (this.bossEntranceTimer >= 3) this.bossEntranceDone = true;
         } else if (player && this.hitStunTimer <= 0 && !this.isGolfHit) {
             this.divotTimer -= dt;
             if (this.divotPhase === 'burrow') {
-                this.velocityX = this.divotDirection * (this.bossEnraged ? 260 : 210);
-                this.x = Utils.clamp(this.x + this.velocityX * dt, 0, level.width - this.width);
+                this.velocityX = this.divotDirection * (this.bossDesparate ? 285 : this.bossEnraged ? 260 : 210);
+                this.x = Utils.clamp(this.x + this.velocityX * dt, left, right - this.width);
             }
             if (this.divotTimer <= 0) {
                 switch (this.divotPhase) {
                     case 'wait': {
                         this.divotDirection = player.x + (player.width || 0) / 2 >= this.x + this.width / 2 ? 1 : -1;
                         this.facingRight = this.divotDirection > 0;
-                        const attack = this.divotNextAttack % 3;
+                        const attacks = this.bossEnraged
+                            ? ['burrow_windup', 'barrage_windup', 'sweep_windup', 'shockwave_windup']
+                            : ['burrow_windup', 'barrage_windup', 'sweep_windup'];
+                        const attack = this.divotNextAttack % attacks.length;
                         this.divotNextAttack++;
-                        this.divotPhase = ['burrow_windup', 'barrage_windup', 'sweep_windup'][attack];
-                        this.divotTimer = attack === 0 ? 0.8 : 0.75;
+                        this.divotPhase = attacks[attack];
+                        this.divotTimer = attack === 0 ? 0.8 : attack === 3 ? 1.05 : 0.75;
                         break;
                     }
                     case 'burrow_windup':
@@ -1814,6 +1842,7 @@ class Enemy {
                         break;
                     case 'emerge':
                         this.divotPhase = this.divotFollowup ? 'sweep_windup' : 'recovery';
+                        this.divotRecoveryAttack = this.divotFollowup ? null : 'burrow';
                         this.divotTimer = this.divotFollowup ? 0.55 : 1.25;
                         break;
                     case 'sweep_windup':
@@ -1822,13 +1851,27 @@ class Enemy {
                         if (this.audioManager) this.audioManager.playSound('boss_attack', { volume: 0.7, rate: 1.0 });
                         break;
                     case 'sweep':
+                        if (this.bossDesparate && this.divotFollowup) {
+                            this.divotPhase = 'shockwave_windup';
+                            this.divotTimer = 1.05;
+                            this.divotFollowup = false;
+                        } else {
+                            this.divotPhase = 'recovery';
+                            this.divotRecoveryAttack = 'sweep';
+                            this.divotTimer = this.bossEnraged ? 1.7 : 1.25;
+                            this.divotFollowup = false;
+                        }
+                        break;
+                    case 'shockwave_windup':
+                        this.fireTurfShockwave();
                         this.divotPhase = 'recovery';
-                        this.divotTimer = this.bossEnraged ? 1.7 : 1.25;
-                        this.divotFollowup = false;
+                        this.divotRecoveryAttack = 'shockwave';
+                        this.divotTimer = this.bossDesparate ? 2 : 1.6;
                         break;
                     case 'barrage_windup':
                         this.fireDivotBarrage();
                         this.divotPhase = 'recovery';
+                        this.divotRecoveryAttack = 'barrage';
                         this.divotTimer = 1.25;
                         break;
                     case 'recovery':
@@ -1841,7 +1884,7 @@ class Enemy {
 
         this.bossSpecialActive = !['wait', 'recovery'].includes(this.divotPhase);
         this._applyGravityAndCollision(dt, level);
-        this.x = Utils.clamp(this.x, 0, level.width - this.width);
+        this.x = Utils.clamp(this.x, left, right - this.width);
         if (this.hitStunTimer <= 0 && !this.isGolfHit && (this.divotPhase === 'burrow' || this.divotPhase === 'sweep')) {
             this.isAttacking = true;
             this.attackHitbox = this.divotPhase === 'burrow'
@@ -1866,6 +1909,20 @@ class Enemy {
             });
         }
         if (this.audioManager) this.audioManager.playSound('boss2_attack', { volume: 0.65, rate: 0.9 });
+    }
+
+    fireTurfShockwave() {
+        for (const direction of [-1, 1]) {
+            this.thrownProjectiles.push({
+                x: this.x + this.width / 2 + direction * 45,
+                y: this.y + this.height - 16,
+                width: 70, height: 32,
+                velocityX: direction * 360, velocityY: 0, gravityScale: 0,
+                damage: Math.floor(this.attackDamage * 0.6),
+                lifetime: 3, age: 0, projectileShape: 'turfWave', arena: this.arena
+            });
+        }
+        if (this.audioManager) this.audioManager.playSound('boss_attack', { volume: 0.8, rate: 0.8 });
     }
 
     drawTurfClump(ctx) {
@@ -1903,9 +1960,39 @@ class Enemy {
         const x = this.x, y = this.y;
         const phase = this.divotPhase;
         const time = this.bossAuraTimer;
+        const progress = duration => 1 - Utils.clamp(this.divotTimer / duration, 0, 1);
+        let state = 'idle';
+        let frame = Math.floor(time * 4) % 4;
+        if (phase === 'defeated' || this.hitStunTimer > 0) {
+            state = 'hurt';
+            frame = phase === 'defeated' ? 0 : Math.floor(time * 10) % 4;
+        } else if (phase === 'barrage_windup') {
+            state = 'throw';
+            frame = progress(0.75) < 0.5 ? 0 : 1;
+        } else if (phase === 'burrow_windup') {
+            state = 'throw';
+            frame = 0;
+        } else if (phase === 'sweep_windup' || phase === 'shockwave_windup') {
+            state = 'attack';
+            const duration = phase === 'shockwave_windup' ? 1.05 : this.divotFollowup ? 0.55 : 0.75;
+            frame = progress(duration) < 0.5 ? 0 : 1;
+        } else if (phase === 'sweep') {
+            state = 'attack';
+            frame = progress(this.bossEnraged ? 0.22 : 0.34) < 0.6 ? 2 : 3;
+        } else if (phase === 'recovery' && this.divotRecoveryAttack === 'barrage' && this.divotTimer > 0.85) {
+            state = 'throw';
+            frame = this.divotTimer > 1.05 ? 2 : 3;
+        }
+        const sheet = typeof spriteLoader !== 'undefined' && spriteLoader.getSprite(`divot_king_${state}`);
+        const hasSprite = !!(sheet && !sheet._isPlaceholder && sheet.width === 512 && sheet.height === 128);
         ctx.save();
         ctx.translate(x + this.width / 2, y + this.height);
         ctx.scale(this.facingRight ? 1 : -1, 1);
+        if (phase === 'defeated') {
+            const progress = this.defeatProgress || 0;
+            ctx.translate(0, -38 * progress);
+            ctx.rotate(progress * Math.PI * 0.42);
+        }
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
 
@@ -1951,6 +2038,32 @@ class Enemy {
             for (const [dx, dy, size] of [[-43, -30, 4], [-25, -38, 3], [4, -41, 5], [34, -33, 3]]) {
                 ellipse(dx - shake * 3, dy + shake * 3, size, size * 0.75, '#b17d48', null);
             }
+        } else if (hasSprite) {
+            if (phase === 'emerge') {
+                const rise = progress(0.45);
+                for (const dir of [-1, 1]) {
+                    ctx.save();
+                    ctx.translate(dir * (24 + 44 * rise), -6 - 28 * Math.sin(Math.PI * rise));
+                    ctx.scale(0.55, 0.55);
+                    ctx.rotate(dir * rise * 3);
+                    this.drawTurfClump(ctx);
+                    ctx.restore();
+                }
+                ctx.beginPath();
+                ctx.rect(-160, -200, 320, 201);
+                ctx.clip();
+                ctx.translate(0, 98 * (1 - rise) ** 2);
+            }
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            if (phase === 'defeated') {
+                ctx.beginPath();
+                ctx.rect(-64, -128, 128, 128);
+                ctx.rect(-24, -110, 16, 11);
+                ctx.clip('evenodd');
+            }
+            ctx.drawImage(sheet, frame * 128, 0, 128, 128, -64, -128, 128, 128);
+            ctx.restore();
         } else {
             const windup = phase === 'sweep_windup';
             const sweeping = phase === 'sweep';
@@ -1958,7 +2071,8 @@ class Enemy {
             const progress = duration => 1 - Utils.clamp(this.divotTimer / duration, 0, 1);
             const coil = windup ? progress(this.divotFollowup ? 0.55 : 0.75) : 0;
             const scoop = phase === 'barrage_windup' ? progress(0.75) : 0;
-            const dig = phase === 'burrow_windup' ? progress(0.8) : 0;
+            const dig = phase === 'burrow_windup' ? progress(0.8)
+                : phase === 'shockwave_windup' ? progress(1.05) * 0.7 : 0;
             const swing = sweeping ? progress(this.bossEnraged ? 0.22 : 0.34) : 0;
             if (phase === 'emerge') {
                 const rise = progress(0.45);
@@ -2098,7 +2212,69 @@ class Enemy {
         }
         ctx.restore();
 
-        if (phase === 'sweep_windup') {
+        if (phase === 'defeated') {
+            const progress = this.defeatProgress || 0;
+            ctx.save();
+            if (hasSprite) {
+                const direction = this.facingRight ? 1 : -1;
+                const crownX = this.facingRight ? x + 48 : x + this.width - 48;
+                ctx.translate(crownX + direction * 45 * progress, y + 23.5 + 105 * progress);
+                ctx.rotate(direction * progress * Math.PI);
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(sheet, 40, 18, 16, 11, -8, -5.5, 16, 11);
+            } else {
+                ctx.translate(x + this.width / 2 + (this.facingRight ? 1 : -1) * 55 * progress,
+                    y + this.height - 135 + 125 * progress);
+                ctx.rotate(progress * Math.PI);
+                ctx.fillStyle = '#e5b94c';
+                ctx.strokeStyle = '#674b21';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-14, 5);
+                ctx.lineTo(-16, -8);
+                ctx.lineTo(-8, -3);
+                ctx.lineTo(0, -13);
+                ctx.lineTo(8, -3);
+                ctx.lineTo(16, -8);
+                ctx.lineTo(14, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        if (phase === 'sweep') {
+            const start = this.divotDirection > 0 ? x + this.width : x - 150;
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 227, 144, 0.35)';
+            ctx.fillRect(start, y + this.height - 42, 150, 42);
+            ctx.strokeStyle = '#fff0b0';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(start, y + this.height - 20);
+            ctx.lineTo(start + 150, y + this.height - 20);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        if (phase === 'shockwave_windup') {
+            ctx.save();
+            const left = this.arena ? this.arena.left : x - 400;
+            const right = this.arena ? this.arena.right : x + this.width + 400;
+            ctx.fillStyle = 'rgba(255, 199, 70, 0.18)';
+            ctx.fillRect(left, y + this.height - 32, right - left, 32);
+            ctx.strokeStyle = '#ffdc77';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.strokeRect(left, y + this.height - 32, right - left, 32);
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fff0b0';
+            ctx.font = 'bold 19px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('JUMP!', x + this.width / 2, y - 16);
+            ctx.restore();
+        } else if (phase === 'sweep_windup') {
             ctx.save();
             const start = this.divotDirection > 0 ? x + this.width : x - 150;
             const ground = y + this.height;

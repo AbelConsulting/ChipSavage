@@ -1776,14 +1776,16 @@ const LEVEL_CONFIGS = [
         boss: {
             type: "BOSS10",
             taunt: "This is my tour, Savage. You'll never take it!",
+            reply: "Then it's time to give it back.",
             spawnX: 4480,
             spawnY: 520,
+            arena: { left: 4150, right: 4900, checkpointX: 4250, checkpointY: 516 },
             healthMultiplier: 19.0,
             speedMultiplier: 1.25,
             attackDamageMultiplier: 2.5
         },
         background: 'bg_final',
-        music: ['boss_theme', 'action_theme', 'city_theme'],
+        music: ['action_theme', 'city_theme'],
         spawnPoints: [
             { x: 200, y: 300 },
             { x: 'right', y: 300 }
@@ -1798,6 +1800,7 @@ const LEVEL_CONFIGS = [
             { x: 2850, y: 470, width: 200, height: 24, type: 'static', tile: 'platform2_tile' },
             { x: 3400, y: 370, width: 160, height: 24, type: 'moving', axis: 'y', range: 200, speed: 3.0, timeOffset: 1.0, tile: 'platform5_tile' },
             { x: 4000, y: 490, width: 260, height: 24, type: 'static', tile: 'platform4_tile' },
+            { x: 4300, y: 485, width: 140, height: 24, type: 'static', tile: 'platform4_tile' },
             { x: 4500, y: 400, width: 200, height: 24, type: 'static', tile: 'platform2_tile' }
         ],
         idols: [],
@@ -1829,6 +1832,11 @@ const stretchLevelHorizontally = (level, scale) => {
     }
     if (level.boss && typeof level.boss.spawnX === 'number') {
         level.boss.spawnX = scaleX(level.boss.spawnX);
+    }
+    if (level.boss && level.boss.arena) {
+        for (const key of ['left', 'right', 'checkpointX']) {
+            level.boss.arena[key] = scaleX(level.boss.arena[key]);
+        }
     }
     for (const point of level.spawnPoints || []) {
         point.x = scaleX(point.x);

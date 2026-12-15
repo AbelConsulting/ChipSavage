@@ -14,7 +14,8 @@ const bossPrefixes = {
     'dr-divot': 'dr_divot',
     'caddie-crusher': 'caddie_crusher',
     'sand-trap': 'sand_trap',
-    'scratch-king': 'scratch_king'
+    'scratch-king': 'scratch_king',
+    'divot-king': 'divot_king'
 };
 if (!['neon-ace', 'rose-goldentee'].includes(character) && !Object.hasOwn(bossPrefixes, character)) {
     throw new Error(`Unknown character: ${character}`);
@@ -26,7 +27,9 @@ const frameSize = isBoss ? 128 : 64;
 const outputDirectory = isBoss ? path.join(root, 'assets', 'sprites', 'enemies') : directory;
 
 const sheets = isBoss ? [
-    { source: 'source.png', rows: ['idle', 'walk', 'attack', 'hurt'] }
+    { source: 'source.png', rows: character === 'divot-king'
+        ? ['idle', 'attack', 'throw', 'hurt']
+        : ['idle', 'walk', 'attack', 'hurt'] }
 ] : [
     { source: 'source-movement.png', rows: ['idle', 'walk', 'jump', 'swing'] },
     { source: 'source-actions.png', rows: ['climb', 'kick', 'hurt', 'death'] }
