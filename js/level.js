@@ -431,23 +431,20 @@ class Level {
         const w = viewWidth || this.width || ctx.canvas.width;
         const h = viewHeight || this.height || ctx.canvas.height;
 
-        // Mobile performance tuning: allow the same draw path, but optionally
-        // disable heavy background images on very low-end devices.
+        // Use a smaller cached panorama on low-end mobile devices.
         let mobilePerfMode = null;
         try { mobilePerfMode = (typeof localStorage !== 'undefined') ? localStorage.getItem('mobilePerfMode') : null; } catch (e) { __err('level', e); }
-        const allowBackgroundImage = !(this.useMobileOptimizations && mobilePerfMode === 'low');
 
         let bgImg = null;
-        // Always attempt to draw the main background image when available
-        // unless explicitly disabled by low-end mobile perf mode.
-        if (allowBackgroundImage) {
-            try {
-                if (!this.cachedSprites[this.backgroundName]) {
-                    this.cachedSprites[this.backgroundName] = (typeof spriteLoader !== 'undefined') ? spriteLoader.getSprite(this.backgroundName) : null;
-                }
-                bgImg = this.cachedSprites[this.backgroundName];
-            } catch (e) { bgImg = null; }
-        }
+        try {
+            if (!this.cachedSprites[this.backgroundName]) {
+                this.cachedSprites[this.backgroundName] = (typeof spriteLoader !== 'undefined') ? spriteLoader.getSprite(this.backgroundName) : null;
+            }
+            bgImg = this.cachedSprites[this.backgroundName];
+            if (bgImg && this.useMobileOptimizations && mobilePerfMode === 'low') {
+                bgImg = this._getLowResBackground(bgImg);
+            }
+        } catch (e) { __err('level', e); }
 
         // Main background first (farthest layer)
         if (bgImg) {
@@ -462,6 +459,7 @@ class Level {
                     ctx.drawImage(bgImg, 0, 0, bgImg.width, bgImg.height, dx, 0, tileW, h);
                 }
             } catch (e) {
+                __err('level', e);
                 bgImg = null;
             }
         }
@@ -579,6 +577,7 @@ class Level {
         this.tileMode = 'tiles'; // 'tiles' or 'neon' - controls platform rendering
         this._tilePatterns = {}; // reserved for future per-canvas pattern caching
         this.cachedSprites = {}; // cache for sprite images
+        this._lowResBackgrounds = new WeakMap();
 
         // Static layer caching for pre-rendered non-moving platforms
         this._staticNeedsUpdate = true;
@@ -591,7 +590,7 @@ class Level {
         // Cyberpunk style config
         this.theme = {
             // Default/fallback background: light pastel green gradient
-            // (used when no panorama is available or when low-end mobile perf mode disables it)
+            // (used when no panorama is available)
             bgTop: '#eefaf0',
             bgMid: '#d6f3da',
             bgBot: '#bfecc6',
@@ -600,6 +599,27 @@ class Level {
             border: '#fffb00',     // Bright yellow border
             glow: '#00fff7',       // Neon cyan glow
         };
+    }
+
+    _getLowResBackground(image) {
+        const maxWidth = 960;
+        if (image.width <= maxWidth) return image;
+        const cached = this._lowResBackgrounds.get(image);
+        if (cached) return cached;
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = maxWidth;
+            canvas.height = Math.max(1, Math.round(image.height * maxWidth / image.width));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Could not create a low-resolution background canvas');
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            this._lowResBackgrounds.set(image, canvas);
+            return canvas;
+        } catch (error) {
+            console.warn('Could not resize the background for low mobile performance mode:', error);
+            this._lowResBackgrounds.set(image, image);
+            return image;
+        }
     }
 
     /**
