@@ -43,11 +43,12 @@ test('free and legacy founder saves do not unlock cosmetic skins', () => {
         assert.equal(manager.isGoldSkinEnabled(), false);
         assert.equal(manager.setSkinVariant('gold'), false);
         assert.equal(manager.setSkinVariant('steel'), false);
+        assert.equal(manager.setSkinVariant('neon-ace'), false);
         assert.equal(context.FounderManager, undefined);
     }
 });
 
-test('Skin Pack and Steam unlock three skins and retain saved preferences', () => {
+test('Skin Pack and Steam unlock skins and retain saved preferences', () => {
     for (const platform of ['web', 'steam']) {
         const context = createContext({
             'chipsavage.skinPackOwned': platform === 'web' ? '1' : '0',
@@ -56,12 +57,12 @@ test('Skin Pack and Steam unlock three skins and retain saved preferences', () =
         }, platform);
         loadScript(context, 'skinManager.js');
         const manager = context.SkinManager;
-        assert.deepEqual(Array.from(manager.getUnlockedSkinVariants()), ['sapphire', 'amethyst', 'steel']);
+        assert.deepEqual(Array.from(manager.getUnlockedSkinVariants()), ['sapphire', 'amethyst', 'steel', 'neon-ace']);
         assert.equal(manager.getSkinVariant(), 'steel');
         assert.equal(manager.isGoldSkinEnabled(), true);
         assert.equal(manager.isSkinUnlocked('gold'), false);
-        assert.equal(manager.setSkinVariant('amethyst'), true);
-        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'amethyst');
+        assert.equal(manager.setSkinVariant('neon-ace'), true);
+        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'neon-ace');
         manager.setGoldSkinEnabled(false);
         assert.equal(manager.isGoldSkinEnabled(), false);
     }

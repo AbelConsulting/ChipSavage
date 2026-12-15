@@ -1,7 +1,7 @@
 const SkinManager = (() => {
     'use strict';
 
-    const VALID_SKIN_VARIANTS = Object.freeze(['sapphire', 'amethyst', 'steel']);
+    const VALID_SKIN_VARIANTS = Object.freeze(['sapphire', 'amethyst', 'steel', 'neon-ace']);
     const STORAGE_KEY_ENABLED = 'chipsavage.useGoldSkin';
     const STORAGE_KEY_VARIANT = 'chipsavage.skinVariant';
     const listeners = new Set();

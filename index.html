@@ -614,6 +614,21 @@
             background: rgba(255,200,0,0.9); border: 2px solid rgba(255,255,255,0.3); cursor: pointer;
         }
         .volume-value { color: rgba(255,255,255,0.6); font-size: 13px; min-width: 36px; }
+        .skin-pack-card {
+            display: flex; flex-direction: column; gap: 10px; padding: 14px;
+            border: 1px solid rgba(0,229,255,0.28); border-radius: 16px;
+            background: radial-gradient(120% 140% at 0% 0%, rgba(0,196,255,0.12), transparent 62%), rgba(4,10,20,0.72);
+        }
+        .skin-pack-card h3 { margin: 0; color: #E8FCFF; font: 700 18px 'Space Grotesk','Segoe UI',sans-serif; }
+        .skin-pack-card p { margin: 0; color: rgba(230,242,255,0.72); font: 500 13px/1.45 'Space Grotesk','Segoe UI',sans-serif; }
+        .skin-pack-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .skin-pack-actions .menu-btn { min-height: 44px; padding: 10px 14px; font-size: 14px; }
+        .skin-pack-actions .skin-pack-primary {
+            border-color: rgba(0,229,255,0.55);
+            background: linear-gradient(135deg, rgba(0,196,255,0.24), rgba(71,38,172,0.44));
+            box-shadow: 0 0 20px rgba(0,229,255,0.12);
+        }
+        #neon-ace-status { min-height: 1.4em; color: #A9EFFF; font-size: 12px; }
 
         /* ── Overlays ── */
         #error-overlay, #file-protocol-overlay {
@@ -817,7 +832,7 @@
                         </button>
                         <button id="menu-settings-btn" class="menu-btn">
                             <span class="menu-btn-label">⚙ Clubhouse</span>
-                            <span class="menu-btn-meta">Tune audio and replay caddie tips.</span>
+                            <span class="menu-btn-meta">Pick your look, tune audio, and replay caddie tips.</span>
                         </button>
                     </div>
                     <p class="start-menu-enter-hint">PRESS ENTER TO TEE OFF</p>
@@ -849,6 +864,16 @@
                         <input type="range" id="menu-music-volume" min="0" max="100" value="50">
                         <span class="volume-value" id="menu-music-volume-value">50%</span>
                     </div>
+                    <section class="skin-pack-card" aria-labelledby="neon-ace-title">
+                        <h3 id="neon-ace-title">⚡ Neon Ace</h3>
+                        <p>Electric violet-and-cyan look with a pulsing glow. A cosmetic-only skin in the Skin Pack.</p>
+                        <div class="skin-pack-actions">
+                            <button id="neon-ace-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Neon Ace</button>
+                            <button id="skin-pack-purchase" type="button" class="menu-btn skin-pack-primary" hidden>Unlock Skin Pack</button>
+                            <button id="skin-pack-restore" type="button" class="menu-btn" hidden>Restore Purchase</button>
+                        </div>
+                        <p id="neon-ace-status" role="status" aria-live="polite">Checking skin availability…</p>
+                    </section>
                     <button id="reset-tutorial-btn" class="menu-btn">💡 Replay Caddie Tips</button>
                     <nav class="legal-links" aria-label="Clubhouse legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav>
                     <button id="menu-settings-back" class="menu-btn menu-btn--primary">← BACK</button>
@@ -1352,6 +1377,133 @@
             const settingsBtn = document.getElementById('menu-settings-btn');
             const scoresBack  = document.getElementById('menu-scores-back');
             const settingsBack= document.getElementById('menu-settings-back');
+            const neonAceToggle = document.getElementById('neon-ace-toggle');
+            const skinPackPurchase = document.getElementById('skin-pack-purchase');
+            const skinPackRestore = document.getElementById('skin-pack-restore');
+            const neonAceStatus = document.getElementById('neon-ace-status');
+            let skinPackBusy = false;
+            let neonAceMessage = '';
+
+            const renderNeonAceCard = () => {
+                const purchases = window.PurchaseManager;
+                const skins = window.SkinManager;
+                if (!neonAceStatus || !neonAceToggle || !skinPackPurchase || !skinPackRestore) return;
+                if (!purchases || !skins) {
+                    neonAceStatus.textContent = 'Skin services are unavailable right now.';
+                    return;
+                }
+
+                const owned = purchases.hasSkinPack();
+                const nativeStore = !!(window.Capacitor &&
+                    typeof window.Capacitor.isNativePlatform === 'function' &&
+                    window.Capacitor.isNativePlatform());
+                const equipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace';
+                neonAceToggle.hidden = !owned;
+                neonAceToggle.disabled = skinPackBusy;
+                neonAceToggle.textContent = equipped ? 'Unequip Neon Ace' : 'Equip Neon Ace';
+                neonAceToggle.setAttribute('aria-pressed', String(equipped));
+                skinPackPurchase.hidden = owned || !nativeStore;
+                skinPackPurchase.disabled = skinPackBusy;
+                skinPackPurchase.textContent = 'Unlock Skin Pack · ' + purchases.getPriceString();
+                skinPackRestore.hidden = owned || !nativeStore;
+                skinPackRestore.disabled = skinPackBusy;
+
+                neonAceStatus.textContent = neonAceMessage || (owned
+                    ? (equipped ? 'Neon Ace is equipped.' : 'Skin Pack owned — equip Neon Ace whenever you like.')
+                    : nativeStore
+                        ? 'One-time purchase. Includes Neon Ace and the other premium looks.'
+                        : 'The Skin Pack is available in the Android app.');
+            };
+
+            if (neonAceToggle) {
+                neonAceToggle.addEventListener('click', () => {
+                    const skins = window.SkinManager;
+                    if (!skins || !skins.isSkinUnlocked('neon-ace')) {
+                        neonAceMessage = 'Neon Ace is locked. Unlock the Skin Pack to equip it.';
+                    } else if (skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace') {
+                        skins.setGoldSkinEnabled(false);
+                        neonAceMessage = 'Neon Ace unequipped.';
+                    } else if (skins.setSkinVariant('neon-ace')) {
+                        skins.setGoldSkinEnabled(true);
+                        neonAceMessage = 'Neon Ace equipped.';
+                    } else {
+                        neonAceMessage = 'Neon Ace could not be equipped.';
+                    }
+                    renderNeonAceCard();
+                });
+            }
+
+            if (skinPackPurchase) {
+                skinPackPurchase.addEventListener('click', async () => {
+                    const purchases = window.PurchaseManager;
+                    if (!purchases || typeof purchases.purchaseSkinPack !== 'function') {
+                        neonAceMessage = 'Purchases are unavailable right now.';
+                        renderNeonAceCard();
+                        return;
+                    }
+                    skinPackBusy = true;
+                    neonAceMessage = 'Connecting to Google Play…';
+                    renderNeonAceCard();
+                    try {
+                        const result = await purchases.purchaseSkinPack();
+                        if (!result.ok) {
+                            neonAceMessage = 'Purchase failed: ' + (result.reason || 'unknown error');
+                        } else if (purchases.hasSkinPack()) {
+                            neonAceMessage = 'Skin Pack unlocked. Equip Neon Ace below.';
+                        } else {
+                            neonAceMessage = 'Purchase submitted. Waiting for Google Play confirmation.';
+                        }
+                    } catch (error) {
+                        neonAceMessage = 'Purchase failed: ' + (error && error.message ? error.message : String(error));
+                    } finally {
+                        skinPackBusy = false;
+                        renderNeonAceCard();
+                    }
+                });
+            }
+
+            if (skinPackRestore) {
+                skinPackRestore.addEventListener('click', async () => {
+                    const purchases = window.PurchaseManager;
+                    if (!purchases || typeof purchases.restorePurchases !== 'function') {
+                        neonAceMessage = 'Purchase restoration is unavailable right now.';
+                        renderNeonAceCard();
+                        return;
+                    }
+                    skinPackBusy = true;
+                    neonAceMessage = 'Checking previous purchases…';
+                    renderNeonAceCard();
+                    try {
+                        const result = await purchases.restorePurchases();
+                        if (!result.ok) {
+                            neonAceMessage = 'Restore failed: ' + (result.reason || 'unknown error');
+                        } else if (purchases.hasSkinPack()) {
+                            neonAceMessage = 'Skin Pack restored. Neon Ace is ready to equip.';
+                        } else {
+                            neonAceMessage = 'No Skin Pack purchase was found to restore.';
+                        }
+                    } catch (error) {
+                        neonAceMessage = 'Restore failed: ' + (error && error.message ? error.message : String(error));
+                    } finally {
+                        skinPackBusy = false;
+                        renderNeonAceCard();
+                    }
+                });
+            }
+
+            if (window.PurchaseManager && typeof PurchaseManager.onChange === 'function') {
+                PurchaseManager.onChange((owned) => {
+                    if (owned) neonAceMessage = 'Skin Pack unlocked. Equip Neon Ace below.';
+                    renderNeonAceCard();
+                });
+                if (typeof PurchaseManager.onReady === 'function') {
+                    PurchaseManager.onReady(renderNeonAceCard);
+                }
+            }
+            if (window.SkinManager && typeof SkinManager.onChange === 'function') {
+                SkinManager.onChange(renderNeonAceCard);
+            }
+            renderNeonAceCard();
 
             if (playBtn)     playBtn.addEventListener('click',     (e) => { e.preventDefault(); startGame(); });
             if (survivalBtn) survivalBtn.addEventListener('click', (e) => { e.preventDefault(); startSurvival(); });
@@ -1380,6 +1532,7 @@
                         if (sfxS && am) { sfxS.value = Math.round((am._pendingSfxVol   ?? 0.7) * 100); document.getElementById('menu-sfx-volume-value').textContent   = sfxS.value + '%'; }
                         if (musS && am) { musS.value = Math.round((am._pendingMusicVol ?? 0.5) * 100); document.getElementById('menu-music-volume-value').textContent = musS.value + '%'; }
                     } catch(_){}
+                    renderNeonAceCard();
                     if (settingsOverlay) settingsOverlay.style.display = 'flex';
                 });
             }

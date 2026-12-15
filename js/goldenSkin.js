@@ -79,6 +79,20 @@ const GoldenSkin = (() => {
                 { l: 0.85, r: 0xdc, g: 0xe4, b: 0xee },
                 { l: 1.00, r: 0xf4, g: 0xf8, b: 0xfd }
             ]
+        },
+        'neon-ace': {
+            id: 'neon-ace',
+            label: 'Neon Ace',
+            aura: '#00E5FF',
+            stops: [
+                { l: 0.00, r: 0x05, g: 0x08, b: 0x1a },
+                { l: 0.08, r: 0x0a, g: 0x12, b: 0x38 },
+                { l: 0.20, r: 0x1b, g: 0x27, b: 0x73 },
+                { l: 0.40, r: 0x41, g: 0x25, b: 0xb1 },
+                { l: 0.65, r: 0x00, g: 0xc4, b: 0xff },
+                { l: 0.85, r: 0x74, g: 0xff, b: 0xff },
+                { l: 1.00, r: 0xf3, g: 0xff, b: 0xff }
+            ]
         }
     });
 
