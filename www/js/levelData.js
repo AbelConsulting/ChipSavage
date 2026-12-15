@@ -460,8 +460,8 @@ const LEVEL_CONFIGS = [
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
-            type: "BOSS",
-            spritePrefix: "boss1",
+            type: "BOSS2",
+            spritePrefix: "big_iron",
             spawnX: 3480,
             spawnY: 520,
             healthMultiplier: 8.5,
@@ -679,8 +679,8 @@ const LEVEL_CONFIGS = [
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
-            type: "BOSS",
-            spritePrefix: "boss",
+            type: "BOSS3",
+            spritePrefix: "range_rat",
             spawnX: 3980,
             spawnY: 520,
             healthMultiplier: 10.5,
@@ -837,7 +837,8 @@ const LEVEL_CONFIGS = [
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
-            type: "BOSS",
+            type: "BOSS4",
+            spritePrefix: "slice_king",
             spawnX: 3980,
             spawnY: 520,
             healthMultiplier: 11.5,
@@ -992,7 +993,8 @@ const LEVEL_CONFIGS = [
         width: 4500,
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
-            type: "BOSS",
+            type: "BOSS5",
+            spritePrefix: "bogeyman",
             spawnX: 3980,
             spawnY: 520,
             healthMultiplier: 12.5,
@@ -1137,7 +1139,8 @@ const LEVEL_CONFIGS = [
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
-            type: "BOSS",
+            type: "BOSS6",
+            spritePrefix: "dr_divot",
             spawnX: 3480,
             spawnY: 520,
             healthMultiplier: 13.5,
@@ -1290,7 +1293,8 @@ const LEVEL_CONFIGS = [
         width: 5000,
         completion: { bossTriggerX: 4200, exitX: 4900 },
         boss: {
-            type: "BOSS",
+            type: "BOSS7",
+            spritePrefix: "caddie_crusher",
             spawnX: 4480,
             spawnY: 520,
             healthMultiplier: 14.5,
@@ -1447,7 +1451,8 @@ const LEVEL_CONFIGS = [
         width: 5000,
         completion: { bossTriggerX: 4200, exitX: 4900 },
         boss: {
-            type: "BOSS",
+            type: "BOSS8",
+            spritePrefix: "sand_trap",
             spawnX: 4480,
             spawnY: 520,
             healthMultiplier: 15.5,
@@ -1599,7 +1604,8 @@ const LEVEL_CONFIGS = [
         width: 4000,
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
-            type: "BOSS",
+            type: "BOSS9",
+            spritePrefix: "scratch_king",
             spawnX: 3480,
             spawnY: 520,
             healthMultiplier: 16.5,

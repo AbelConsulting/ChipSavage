@@ -14,7 +14,7 @@ function setup() {
     }
     vm.runInContext(`
         globalThis.loader = spriteLoader;
-        for (const prefix of ['boss', 'boss1', 'boss2', 'gopher', 'basic']) {
+        for (const prefix of ['boss', 'boss1', 'boss2', 'gopher', 'basic', ...CHAMPION_SPRITE_PREFIXES]) {
             for (const state of ['idle', 'walk', 'attack', 'attack1', 'hurt']) {
                 spriteLoader.sprites[prefix + '_' + state] = { width: 512, height: 128 };
             }
@@ -30,14 +30,15 @@ function setup() {
     return context;
 }
 
-test('Municipal boss uses boss1 sheets for all four animations without changing combat', () => {
+test('Municipal boss uses Big Iron artwork and the ground-slam combat type', () => {
     const { boss, manager, stage, loader } = setup();
-    assert.equal(stage.boss.spritePrefix, 'boss1');
-    assert.equal(boss.enemyType, 'BOSS');
+    assert.equal(stage.boss.spritePrefix, 'big_iron');
+    assert.equal(boss.enemyType, 'BOSS2');
+    assert.equal(boss.bossAbility, 'groundSlam');
     assert.equal(boss.width, 128);
     assert.equal(boss.height, 128);
     for (const state of ['idle', 'walk', 'attack', 'hurt']) {
-        assert.equal(boss.animations[state].spriteSheet, loader.getSprite(`boss1_${state}`));
+        assert.equal(boss.animations[state].spriteSheet, loader.getSprite(`big_iron_${state}`));
         assert.equal(boss.animations[state].frameCount, 4);
     }
     const context = setup();
@@ -114,11 +115,10 @@ test('gopher sheets are transparent, preloaded, and packaged as four 128px frame
     }
 });
 
-test('Greenskeeper uses boss2 artwork, level three uses original artwork, and basic enemies are unchanged', () => {
+test('Greenskeeper and original boss artwork remain available, and basic enemies are unchanged', () => {
     const context = setup();
     vm.runInContext(`
         globalThis.first = new EnemyManager().spawnBoss(LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss);
-        globalThis.third = new EnemyManager().spawnBoss(LEVEL_CONFIGS.find(s => s.id === 'level_3_boss').boss);
         globalThis.original = new EnemyManager().spawnBoss({
             ...LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss,
             spritePrefix: undefined, bossName: undefined
@@ -133,13 +133,116 @@ test('Greenskeeper uses boss2 artwork, level three uses original artwork, and ba
     for (const key of ['enemyType', 'health', 'maxHealth', 'speed', 'attackDamage', 'attackRange', 'attackWindup', 'attackCooldown', 'bossAbility', 'x', 'y']) {
         assert.equal(context.first[key], context.original[key], key);
     }
-    assert.equal(context.third.animations.idle.spriteSheet, context.loader.getSprite('boss_idle'));
-    assert.equal(context.third.animations.walk.spriteSheet, context.loader.getSprite('boss_walk'));
-    assert.equal(context.third.animations.attack.spriteSheet, context.loader.getSprite('boss_attack1'));
-    assert.equal(context.third.animations.hurt.spriteSheet, context.loader.getSprite('boss_hurt'));
+    assert.equal(context.original.animations.idle.spriteSheet, context.loader.getSprite('boss_idle'));
+    assert.equal(context.original.animations.walk.spriteSheet, context.loader.getSprite('boss_walk'));
+    assert.equal(context.original.animations.attack.spriteSheet, context.loader.getSprite('boss_attack1'));
+    assert.equal(context.original.animations.hurt.spriteSheet, context.loader.getSprite('boss_hurt'));
     assert.equal(context.basic.animations.idle.spriteSheet, context.loader.getSprite('basic_idle'));
     context.boss.loadSprites();
-    assert.equal(context.boss.animations.attack.spriteSheet, context.loader.getSprite('boss1_attack'));
+    assert.equal(context.boss.animations.attack.spriteSheet, context.loader.getSprite('big_iron_attack'));
+});
+
+test('the eight courses spawn their themed champions with the expected abilities and animations', () => {
+    const context = setup();
+    const champions = [
+        ['THE BIG IRON', 'groundSlam', 'big_iron'],
+        ['RANGE RAT', 'rapidStrike', 'range_rat'],
+        ['SLICE KING', 'projectile', 'slice_king'],
+        ['BOGEYMAN', 'teleport', 'bogeyman'],
+        ['DR DIVOT', 'summon', 'dr_divot'],
+        ['CADDIE CRUSHER', 'crystalBarrage', 'caddie_crusher'],
+        ['SAND TRAP', 'charge', 'sand_trap'],
+        ['THE SCRATCH KING', 'projectile', 'scratch_king']
+    ];
+    for (const [index, [name, ability, prefix]] of champions.entries()) {
+        context.stageId = `level_${index + 2}_boss`;
+        vm.runInContext(`
+            globalThis.championStage = LEVEL_CONFIGS.find(s => s.id === stageId);
+            globalThis.champion = new EnemyManager().spawnBoss(championStage.boss, championStage);
+        `, context);
+        const { champion, championStage, loader } = context;
+        assert.equal(champion.enemyType, `BOSS${index + 2}`);
+        assert.equal(champion.bossName, name);
+        assert.equal(champion.bossAbility, ability);
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            assert.equal(champion.animations[state].spriteSheet, loader.getSprite(`${prefix}_${state}`));
+            assert.equal(champion.animations[state].frameCount, 4);
+        }
+        assert.ok(championStage.completion.bossTriggerX < champion.x);
+        assert.ok(champion.x + champion.width < championStage.completion.exitX);
+        champion._startBossSpecial({ x: champion.x - 200, y: champion.y, width: 64, height: 64 });
+        assert.equal(champion.bossSpecialActive, true, name);
+    }
+});
+
+test('Big Iron slam hits on both sides and restores its normal attack without changing base damage', () => {
+    const { boss, manager } = setup();
+    const damage = boss.attackDamage;
+    const player = {
+        x: 930, y: 606, width: 32, height: 64,
+        getRect() { return { x: this.x, y: this.y, width: this.width, height: this.height }; },
+        takeDamage(value) { this.damage = value; return true; }
+    };
+    const level = {
+        width: 4000, height: 720,
+        platforms: [{ x: 0, y: 670, width: 4000 }],
+        checkPlatformCollision(rect) {
+            return rect.y + rect.height >= 670
+                ? { collided: true, landingY: 670 - rect.height }
+                : { collided: false };
+        }
+    };
+    boss.x = 1000;
+    boss.y = 542;
+    boss.velocityY = 0;
+    boss.bossEntranceDone = true;
+    boss.bossSpecialActive = true;
+    boss.bossSpecialTimer = 1;
+    boss._bossSlamPhase = 'fall';
+    boss._updateBossSpecial(0.016, player, level);
+    boss.update(0.016, player, level);
+    assert.equal(boss.attackHitbox.x, boss.x - 80);
+    assert.equal(boss.attackHitbox.y, boss.y + boss.height - 40);
+    assert.equal(manager.checkEnemyAttacks(player).damage, Math.floor(damage * 1.5));
+    assert.equal(player.damage, Math.floor(damage * 1.5));
+    assert.equal(boss.attackDamage, damage);
+    player.x = 100;
+    boss.bossSpecialCooldown = 5;
+    boss.update(0.31, player, level);
+    assert.equal(boss._bossSlamImpactActive, false);
+    assert.equal(boss.attackHitbox.width, 120);
+    assert.equal(boss.attackDamage, damage);
+});
+
+test('champion sheets are preloaded, transparent, and packaged with four visible frames', async () => {
+    const sharp = require('sharp');
+    const { loader } = setup();
+    const loaded = new Map();
+    loader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
+    await loader.loadAllSprites();
+    for (const prefix of ['big_iron', 'range_rat', 'slice_king', 'bogeyman', 'dr_divot', 'caddie_crusher', 'sand_trap', 'scratch_king']) {
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            const key = `${prefix}_${state}`;
+            const relative = `assets/sprites/enemies/${key}.png`;
+            assert.equal(loaded.get(key), relative);
+            assert.equal(loader.expectedFrames[key], 4);
+            const bytes = fs.readFileSync(path.join(__dirname, '..', relative));
+            assert.deepEqual(fs.readFileSync(path.join(__dirname, '..', 'www', relative)), bytes);
+            const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+            assert.equal(info.width, 512);
+            assert.equal(info.height, 128);
+            for (let frame = 0; frame < 4; frame++) {
+                assert.equal(data[frame * 128 * 4 + 3], 0, `${key} frame ${frame} background`);
+                let opaque = 0;
+                for (let y = 0; y < 128; y++) {
+                    for (let x = frame * 128; x < (frame + 1) * 128; x++) {
+                        if (data[(y * 512 + x) * 4 + 3] > 0) opaque++;
+                    }
+                }
+                assert.ok(opaque > 1000 && opaque < 10000, `${key} frame ${frame} coverage: ${opaque}`);
+            }
+        }
+    }
 });
 
 test('Greenskeeper uses jump/run states while retaining attack and hurt priority', () => {

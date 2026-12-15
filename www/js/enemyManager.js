@@ -362,9 +362,11 @@ class EnemyManager {
                     }
                 } catch (e) { __err('enemyManager:enemyIsAttackDamageActive', e); }
                 if (Utils.rectCollision(enemy.attackHitbox, player.getRect())) {
-                    const result = player.takeDamage(enemy.attackDamage, enemy);
+                    const damage = enemy._bossSlamImpactActive
+                        ? Math.floor(enemy.attackDamage * 1.5) : enemy.attackDamage;
+                    const result = player.takeDamage(damage, enemy);
                     // Return damage taken for stat tracking
-                    return { hit: result, damage: enemy.attackDamage };
+                    return { hit: result, damage };
                 }
             }
         }

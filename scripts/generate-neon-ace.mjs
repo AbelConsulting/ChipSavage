@@ -5,12 +5,23 @@ import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const character = process.argv[2] || 'neon-ace';
-if (!['neon-ace', 'rose-goldentee', 'gopher-boss'].includes(character)) {
+const bossPrefixes = {
+    'gopher-boss': 'gopher',
+    'big-iron': 'big_iron',
+    'range-rat': 'range_rat',
+    'slice-king': 'slice_king',
+    'bogeyman': 'bogeyman',
+    'dr-divot': 'dr_divot',
+    'caddie-crusher': 'caddie_crusher',
+    'sand-trap': 'sand_trap',
+    'scratch-king': 'scratch_king'
+};
+if (!['neon-ace', 'rose-goldentee'].includes(character) && !Object.hasOwn(bossPrefixes, character)) {
     throw new Error(`Unknown character: ${character}`);
 }
 const directory = path.join(root, 'assets', 'sprites', 'characters', character);
 const cellSize = 256;
-const isBoss = character === 'gopher-boss';
+const isBoss = Object.hasOwn(bossPrefixes, character);
 const frameSize = isBoss ? 128 : 64;
 const outputDirectory = isBoss ? path.join(root, 'assets', 'sprites', 'enemies') : directory;
 
@@ -56,7 +67,7 @@ for (const { source, rows } of sheets) {
                 channels: 4,
                 background: { r: 0, g: 0, b: 0, alpha: 0 }
             }
-        }).composite(composites).png().toFile(path.join(outputDirectory, `${isBoss ? 'gopher_' : ''}${name}.png`));
+        }).composite(composites).png().toFile(path.join(outputDirectory, `${isBoss ? bossPrefixes[character] + '_' : ''}${name}.png`));
     }
 }
 

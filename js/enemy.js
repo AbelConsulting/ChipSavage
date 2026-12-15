@@ -426,6 +426,10 @@ class Enemy {
             this.attackTimer -= dt;
             if (this.attackTimer <= 0) {
                 this.isAttacking = false;
+                if (this._bossSlamImpactActive) {
+                    this._bossSlamImpactActive = false;
+                    this.attackHitbox = { x: 0, y: 0, width: 120, height: 80 };
+                }
             }
         }
 
@@ -730,9 +734,14 @@ class Enemy {
 
         // Update attack hitbox
         if (this.isAttacking) {
-            const offsetX = this.facingRight ? this.width : -this.attackHitbox.width;
-            this.attackHitbox.x = this.x + offsetX;
-            this.attackHitbox.y = this.y + (this.height - this.attackHitbox.height) / 2;
+            if (this._bossSlamImpactActive) {
+                this.attackHitbox.x = this.x - 80;
+                this.attackHitbox.y = this.y + this.height - 40;
+            } else {
+                const offsetX = this.facingRight ? this.width : -this.attackHitbox.width;
+                this.attackHitbox.x = this.x + offsetX;
+                this.attackHitbox.y = this.y + (this.height - this.attackHitbox.height) / 2;
+            }
         }
 
         // Update animations
@@ -1363,18 +1372,13 @@ class Enemy {
                         // Create shockwave hitbox (wider than normal attack)
                         this.isAttacking = true;
                         this.attackTimer = 0.3;
+                        this._bossSlamImpactActive = true;
                         this.attackHitbox = {
                             x: this.x - 80,
                             y: this.y + this.height - 40,
                             width: this.width + 160,
                             height: 60
                         };
-                        this.attackDamage = Math.floor(this.attackDamage * 1.5);
-                        // Restore normal hitbox after slam
-                        setTimeout(() => {
-                            this.attackHitbox = { x: 0, y: 0, width: 120, height: 80 };
-                            this.attackDamage = Math.floor(this.attackDamage / 1.5);
-                        }, 400);
                         if (this.audioManager) this.audioManager.playSound('boss_attack', { volume: 1.0, rate: 0.5 });
                     }
                 }

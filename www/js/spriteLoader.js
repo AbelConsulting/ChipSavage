@@ -8,6 +8,11 @@
  * Sprite loader and animation system
  */
 
+const CHAMPION_SPRITE_PREFIXES = [
+    'big_iron', 'range_rat', 'slice_king', 'bogeyman',
+    'dr_divot', 'caddie_crusher', 'sand_trap', 'scratch_king'
+];
+
 class SpriteLoader {
     constructor() {
         this.sprites = {};
@@ -91,6 +96,11 @@ class SpriteLoader {
             'gopher_attack': 4,
             'gopher_hurt': 4,
         };
+        for (const prefix of CHAMPION_SPRITE_PREFIXES) {
+            for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+                this.expectedFrames[`${prefix}_${state}`] = 4;
+            }
+        }
     }
 
     _appendQuery(path, extraQuery) {
@@ -372,6 +382,12 @@ class SpriteLoader {
             // avoid decoding and memory spikes on startup. Leave them out of
             // the global preload list so Level can request only what it needs.
         ];
+        for (const prefix of CHAMPION_SPRITE_PREFIXES) {
+            for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+                const name = `${prefix}_${state}`;
+                baseList.push([name, `assets/sprites/enemies/${name}.png`]);
+            }
+        }
 
         const versionQuery = (typeof Config !== 'undefined' && Config.ASSET_VERSION)
             ? ('v=' + encodeURIComponent(Config.ASSET_VERSION))
