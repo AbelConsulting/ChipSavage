@@ -2393,7 +2393,7 @@ class Enemy {
             if (this.enemyType === 'BOSS10') {
                 this.drawDivotKing(ctx);
             } else if (this.currentAnimation && this.currentAnimation.spriteSheet) {
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, this.facingRight);
+                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
             } else {
                 // Red box fallback when sprites aren't loaded yet
                 ctx.fillStyle = '#FF4444';

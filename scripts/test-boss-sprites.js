@@ -273,6 +273,32 @@ test('Greenskeeper uses jump/run states while retaining attack and hurt priority
     assert.equal(first.animations.walk.spriteSheet, context.loader.getSprite('boss2_run'));
 });
 
+test('right-facing enemy artwork flips only when the enemy faces left', () => {
+    const context = setup();
+    vm.runInContext(`
+        globalThis.flipResults = [];
+        globalThis.directionEnemy = new Enemy(0, 0, 'BASIC');
+        directionEnemy.currentAnimation = {
+            spriteSheet: {},
+            draw(ctx, x, y, width, height, flipHorizontal) {
+                flipResults.push(flipHorizontal);
+            }
+        };
+        globalThis.noopContext = new Proxy({}, {
+            get(target, key) {
+                if (!(key in target)) target[key] = () => {};
+                return target[key];
+            }
+        });
+        directionEnemy.facingRight = true;
+        directionEnemy.draw(noopContext);
+        directionEnemy.facingRight = false;
+        directionEnemy.draw(noopContext);
+    `, context);
+
+    assert.deepEqual(Array.from(context.flipResults), [false, true]);
+});
+
 test('boss2 sheets are preloaded as four 128px frames and packaged byte-for-byte', async () => {
     const { loader } = setup();
     const loaded = new Map();

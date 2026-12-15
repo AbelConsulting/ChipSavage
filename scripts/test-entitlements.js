@@ -71,6 +71,23 @@ test('Skin Pack and Steam unlock skins and retain saved preferences', () => {
     }
 });
 
+test('testing unlock makes every skin available without granting purchase ownership', () => {
+    const context = createContext();
+    context.Config = { SKIN_PACK_TEST_UNLOCKED: true };
+    loadScript(context, 'purchaseManager.js');
+    loadScript(context, 'skinManager.js');
+
+    assert.equal(context.PurchaseManager.hasSkinPack(), false);
+    assert.equal(context.SkinManager.isTestUnlockEnabled(), true);
+    assert.deepEqual(Array.from(context.SkinManager.getUnlockedSkinVariants()), [
+        'sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee'
+    ]);
+    assert.equal(context.SkinManager.setSkinVariant('neon-ace'), true);
+    context.SkinManager.setGoldSkinEnabled(true);
+    assert.equal(context.SkinManager.isGoldSkinEnabled(), true);
+    assert.equal(context.localStorage.getItem('chipsavage.skinPackOwned'), null);
+});
+
 function createNativeContext() {
     const context = createContext();
     const handlers = {};

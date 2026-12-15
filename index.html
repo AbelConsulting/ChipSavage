@@ -1396,27 +1396,29 @@
                 }
 
                 const owned = purchases.hasSkinPack();
+                const testingUnlock = skins.isTestUnlockEnabled();
+                const skinAccess = owned || testingUnlock;
                 const nativeStore = !!(window.Capacitor &&
                     typeof window.Capacitor.isNativePlatform === 'function' &&
                     window.Capacitor.isNativePlatform());
                 const equipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace';
-                neonAceToggle.hidden = !owned;
+                neonAceToggle.hidden = !skinAccess;
                 neonAceToggle.disabled = skinPackBusy;
                 neonAceToggle.textContent = equipped ? 'Unequip Neon Ace' : 'Equip Neon Ace';
                 neonAceToggle.setAttribute('aria-pressed', String(equipped));
                 const roseEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'rose-goldentee';
-                roseGoldenteeToggle.hidden = !owned;
+                roseGoldenteeToggle.hidden = !skinAccess;
                 roseGoldenteeToggle.disabled = skinPackBusy;
                 roseGoldenteeToggle.textContent = roseEquipped ? 'Unequip Rose Goldentee' : 'Equip Rose Goldentee';
                 roseGoldenteeToggle.setAttribute('aria-pressed', String(roseEquipped));
-                skinPackPurchase.hidden = owned || !nativeStore;
+                skinPackPurchase.hidden = skinAccess || !nativeStore;
                 skinPackPurchase.disabled = skinPackBusy;
                 skinPackPurchase.textContent = 'Unlock Skin Pack · ' + purchases.getPriceString();
-                skinPackRestore.hidden = owned || !nativeStore;
+                skinPackRestore.hidden = skinAccess || !nativeStore;
                 skinPackRestore.disabled = skinPackBusy;
 
-                neonAceStatus.textContent = neonAceMessage || (owned
-                    ? (equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : 'Skin Pack owned — choose a character.')
+                neonAceStatus.textContent = neonAceMessage || (skinAccess
+                    ? (equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : testingUnlock ? 'Testing unlock active — all skins are available.' : 'Skin Pack owned — choose a character.')
                     : nativeStore
                         ? 'One-time purchase. Includes Neon Ace and the other premium looks.'
                         : 'The Skin Pack is available in the Android app.');

@@ -19,6 +19,9 @@ const Config = {
     // When true, enables verbose console logs and cache-busting helpers.
     DEBUG: false,
 
+    // Temporary testing override: make the Skin Pack available without purchase.
+    SKIN_PACK_TEST_UNLOCKED: true,
+
     // When true, draws collision hitboxes (useful for gameplay tuning)
     SHOW_HITBOXES: false,
 

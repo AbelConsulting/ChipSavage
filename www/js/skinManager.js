@@ -30,10 +30,15 @@ const SkinManager = (() => {
     }
 
     function hasAnyUnlockedSkin() {
+        if (isTestUnlockEnabled()) return true;
         if (window.PurchaseManager && typeof PurchaseManager.hasSkinPack === 'function') {
             return PurchaseManager.hasSkinPack();
         }
         return window.PLATFORM === 'steam' || readPreference('chipsavage.skinPackOwned') === '1';
+    }
+
+    function isTestUnlockEnabled() {
+        return typeof Config !== 'undefined' && Config.SKIN_PACK_TEST_UNLOCKED === true;
     }
 
     function isSkinUnlocked(id) {
@@ -77,7 +82,7 @@ const SkinManager = (() => {
     return {
         initialize, onChange, isGoldSkinEnabled, setGoldSkinEnabled,
         getSkinVariant, getSkinVariants, setSkinVariant, isSkinUnlocked,
-        hasAnyUnlockedSkin, getUnlockedSkinVariants
+        hasAnyUnlockedSkin, getUnlockedSkinVariants, isTestUnlockEnabled
     };
 })();
 
