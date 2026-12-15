@@ -865,9 +865,10 @@
                         <span class="volume-value" id="menu-music-volume-value">50%</span>
                     </div>
                     <section class="skin-pack-card" aria-labelledby="neon-ace-title">
-                        <h3 id="neon-ace-title">Premium Characters</h3>
+                        <h3 id="neon-ace-title">Characters</h3>
                         <p>Neon Ace and Rose Goldentee feature custom animations and glowing outfits. Cosmetic only; included in the Skin Pack.</p>
                         <div class="skin-pack-actions">
+                            <button id="chip-savage-toggle" type="button" class="menu-btn skin-pack-primary">Equip Chip Savage</button>
                             <button id="neon-ace-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Neon Ace</button>
                             <button id="rose-goldentee-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Rose Goldentee</button>
                             <button id="skin-pack-purchase" type="button" class="menu-btn skin-pack-primary" hidden>Unlock Skin Pack</button>
@@ -1378,6 +1379,7 @@
             const settingsBtn = document.getElementById('menu-settings-btn');
             const scoresBack  = document.getElementById('menu-scores-back');
             const settingsBack= document.getElementById('menu-settings-back');
+            const chipSavageToggle = document.getElementById('chip-savage-toggle');
             const neonAceToggle = document.getElementById('neon-ace-toggle');
             const roseGoldenteeToggle = document.getElementById('rose-goldentee-toggle');
             const skinPackPurchase = document.getElementById('skin-pack-purchase');
@@ -1389,7 +1391,13 @@
             const renderNeonAceCard = () => {
                 const purchases = window.PurchaseManager;
                 const skins = window.SkinManager;
-                if (!neonAceStatus || !neonAceToggle || !roseGoldenteeToggle || !skinPackPurchase || !skinPackRestore) return;
+                if (!neonAceStatus || !chipSavageToggle || !neonAceToggle || !roseGoldenteeToggle || !skinPackPurchase || !skinPackRestore) return;
+                chipSavageToggle.disabled = !skins;
+                if (skins) {
+                    const chipEquipped = !skins.isGoldSkinEnabled();
+                    chipSavageToggle.textContent = chipEquipped ? 'Chip Savage Equipped' : 'Equip Chip Savage';
+                    chipSavageToggle.setAttribute('aria-pressed', String(chipEquipped));
+                }
                 if (!purchases || !skins) {
                     neonAceStatus.textContent = 'Skin services are unavailable right now.';
                     return;
@@ -1442,6 +1450,18 @@
                     renderNeonAceCard();
                 });
             };
+            if (chipSavageToggle) {
+                chipSavageToggle.addEventListener('click', () => {
+                    const skins = window.SkinManager;
+                    if (!skins) {
+                        neonAceMessage = 'Character selection is unavailable right now.';
+                    } else {
+                        skins.setGoldSkinEnabled(false);
+                        neonAceMessage = 'Chip Savage equipped.';
+                    }
+                    renderNeonAceCard();
+                });
+            }
             wireCharacterToggle(neonAceToggle, 'neon-ace', 'Neon Ace');
             wireCharacterToggle(roseGoldenteeToggle, 'rose-goldentee', 'Rose Goldentee');
 

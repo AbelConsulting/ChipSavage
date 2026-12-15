@@ -88,6 +88,61 @@ test('testing unlock makes every skin available without granting purchase owners
     assert.equal(context.localStorage.getItem('chipsavage.skinPackOwned'), null);
 });
 
+test('character selection can return to Chip Savage and persist the choice', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const start = html.indexOf("            const chipSavageToggle = document.getElementById('chip-savage-toggle');");
+    const end = html.indexOf('            if (playBtn)', start);
+    assert.ok(start !== -1 && end !== -1);
+    const ids = ['chip-savage-toggle', 'neon-ace-toggle', 'rose-goldentee-toggle',
+        'skin-pack-purchase', 'skin-pack-restore', 'neon-ace-status'];
+
+    for (const unlocked of [false, true]) {
+        const context = createContext();
+        context.Config = { SKIN_PACK_TEST_UNLOCKED: unlocked };
+        loadScript(context, 'purchaseManager.js');
+        loadScript(context, 'skinManager.js');
+        const elements = {};
+        for (const id of ids) {
+            const tag = html.match(new RegExp(`<[^>]+id="${id}"[^>]*>`));
+            assert.ok(tag, `missing ${id}`);
+            elements[id] = {
+                hidden: /\shidden(?:\s|>)/.test(tag[0]),
+                attributes: {},
+                addEventListener(type, handler) { this[type] = handler; },
+                setAttribute(name, value) { this.attributes[name] = value; }
+            };
+        }
+        context.document.getElementById = id => elements[id] || null;
+        vm.runInContext(html.slice(start, end), context);
+        const chip = elements['chip-savage-toggle'];
+        assert.equal(chip.hidden, false);
+        assert.equal(chip.attributes['aria-pressed'], 'true');
+        assert.equal(elements['neon-ace-toggle'].hidden, !unlocked);
+
+        if (unlocked) {
+            for (const id of ['neon-ace-toggle', 'rose-goldentee-toggle']) {
+                elements[id].click();
+                assert.equal(context.SkinManager.isGoldSkinEnabled(), true);
+                assert.equal(chip.attributes['aria-pressed'], 'false');
+                chip.click();
+                assert.equal(context.SkinManager.isGoldSkinEnabled(), false);
+                assert.equal(chip.attributes['aria-pressed'], 'true');
+                assert.equal(elements[id].attributes['aria-pressed'], 'false');
+                assert.equal(elements['neon-ace-status'].textContent, 'Chip Savage equipped.');
+            }
+        } else {
+            chip.click();
+        }
+        assert.equal(context.localStorage.getItem('chipsavage.useGoldSkin'), null);
+        const reloaded = createContext({
+            'chipsavage.useGoldSkin': context.localStorage.getItem('chipsavage.useGoldSkin')
+        });
+        reloaded.Config = { SKIN_PACK_TEST_UNLOCKED: unlocked };
+        loadScript(reloaded, 'skinManager.js');
+        assert.equal(reloaded.SkinManager.isGoldSkinEnabled(), false);
+    }
+});
+
 function createNativeContext() {
     const context = createContext();
     const handlers = {};
