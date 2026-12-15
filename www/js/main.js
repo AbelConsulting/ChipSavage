@@ -1126,6 +1126,11 @@ class GameApp {
                         Config.FPS = Math.min(60, Config.MOBILE_FPS || 30);
                         try { this.adjustCanvasForMobile(); } catch (e) { __err('main', e); }
                     }
+                    try {
+                        if (this.game && typeof this.game._applyMobileEffectLimits === 'function') {
+                            this.game._applyMobileEffectLimits();
+                        }
+                    } catch (e) { __err('main', e); }
                     try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('Mobile performance mode set to', mode, { MOBILE_FPS: Config.MOBILE_FPS, MOBILE_DPR_SCALE_REDUCTION: Config.MOBILE_DPR_SCALE_REDUCTION }); } catch (e) { __err('main', e); }
                     this._perfMode = mode;
                     try { localStorage.setItem('mobilePerfMode', mode); } catch (e) { __err('main', e); }

@@ -445,11 +445,17 @@ class MovementFX {
         this.particles = [];
         this.stepTimer = 0;
         this.stepInterval = (typeof opts.stepInterval === 'number') ? opts.stepInterval : 0.12;
-        // On mobile the config caps movement particles to save CPU; fall back to 180 on desktop.
-        const configCap = (typeof Config !== 'undefined' && typeof Config.MOBILE_MAX_MOVEMENT_PARTICLES === 'number' && Config.MOBILE_MAX_MOVEMENT_PARTICLES >= 0)
-            ? Config.MOBILE_MAX_MOVEMENT_PARTICLES
-            : 180;
-        this.maxParticles = (typeof opts.maxParticles === 'number') ? opts.maxParticles : configCap;
+        this.maxParticles = (typeof opts.maxParticles === 'number') ? opts.maxParticles : 180;
+        this.setMaxParticles(this.maxParticles);
+    }
+
+    setMaxParticles(maxParticles) {
+        this.maxParticles = Math.max(0, Math.floor(Number(maxParticles) || 0));
+        if (this.maxParticles === 0) {
+            this.particles.length = 0;
+        } else if (this.particles.length > this.maxParticles) {
+            this.particles.length = this.maxParticles;
+        }
     }
 
     _themeForLevel(level) {
@@ -462,6 +468,7 @@ class MovementFX {
     }
 
     _emitParticle(x, y, opts) {
+        if (this.maxParticles <= 0) return;
         if (this.particles.length >= this.maxParticles) this.particles.shift();
         this.particles.push({
             x,
@@ -714,7 +721,14 @@ class SpeedTrailEffect {
         this.emitInterval = opts.emitInterval || 0.02; // Emit frequently for dense trail
     }
 
+    setMaxParticles(maxParticles) {
+        this.maxParticles = Math.max(0, Math.floor(Number(maxParticles) || 0));
+        if (this.maxParticles === 0) this.clear();
+        else if (this.particles.length > this.maxParticles) this.particles.length = this.maxParticles;
+    }
+
     emitSpeedParticle(x, y, velocityX, facingRight) {
+        if (this.maxParticles <= 0) return;
         if (this.particles.length >= this.maxParticles) {
             this.particles.shift();
         }
@@ -823,7 +837,14 @@ class HealthRegenEffect {
         this.emitInterval = opts.emitInterval || 0.08; // Emit healing particles periodically
     }
 
+    setMaxParticles(maxParticles) {
+        this.maxParticles = Math.max(0, Math.floor(Number(maxParticles) || 0));
+        if (this.maxParticles === 0) this.clear();
+        else if (this.particles.length > this.maxParticles) this.particles.length = this.maxParticles;
+    }
+
     emitHealingParticle(x, y) {
+        if (this.maxParticles <= 0) return;
         if (this.particles.length >= this.maxParticles) {
             this.particles.shift();
         }
@@ -932,7 +953,14 @@ class DamageBoostEffect {
         this.emitInterval = opts.emitInterval || 0.06;
     }
 
+    setMaxParticles(maxParticles) {
+        this.maxParticles = Math.max(0, Math.floor(Number(maxParticles) || 0));
+        if (this.maxParticles === 0) this.clear();
+        else if (this.particles.length > this.maxParticles) this.particles.length = this.maxParticles;
+    }
+
     emitDamageParticle(x, y) {
+        if (this.maxParticles <= 0) return;
         if (this.particles.length >= this.maxParticles) {
             this.particles.shift();
         }

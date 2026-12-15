@@ -135,10 +135,15 @@ class Game {
         this.damageNumbers = [];
         this.hitSparks = [];
         this._scorePulse = 0;
-        this.movementFX = new MovementFX();
+        this.movementFX = new MovementFX({
+            maxParticles: this.isMobile
+                ? (Config.MOBILE_MAX_MOVEMENT_PARTICLES || 0)
+                : 180
+        });
 
         // Initialize game components
         this.player = new Player(100, 500, this.audioManager);
+        this._applyMobileEffectLimits();
         this.level = new Level(this.width, this.height);
         this.player.level = this.level;
         // Keep a flag so Level can reduce visual complexity on mobile
@@ -308,6 +313,68 @@ class Game {
     }
 
     
+        _applyMobileEffectLimits() {
+            if (!this.isMobile) return;
+            const movementCap = Number.isFinite(Config.MOBILE_MAX_MOVEMENT_PARTICLES)
+                ? Config.MOBILE_MAX_MOVEMENT_PARTICLES
+                : 0;
+            const boostCap = this.isMobile ? Math.max(0, movementCap) : 180;
+
+            if (this.movementFX && typeof this.movementFX.setMaxParticles === 'function') {
+                this.movementFX.setMaxParticles(movementCap);
+            }
+            if (this.player) {
+                if (this.player.speedTrailEffect && typeof this.player.speedTrailEffect.setMaxParticles === 'function') {
+                    this.player.speedTrailEffect.setMaxParticles(boostCap);
+                }
+                if (this.player.healthRegenEffect && typeof this.player.healthRegenEffect.setMaxParticles === 'function') {
+                    this.player.healthRegenEffect.setMaxParticles(boostCap);
+                }
+                if (this.player.damageBoostEffect && typeof this.player.damageBoostEffect.setMaxParticles === 'function') {
+                    this.player.damageBoostEffect.setMaxParticles(boostCap);
+                }
+            }
+        }
+
+        _getMobileEffectLimit(key, fallback = Infinity) {
+            if (!this.isMobile) return fallback;
+            return (typeof Config !== 'undefined' && typeof Config[key] === 'number')
+                ? Config[key]
+                : fallback;
+        }
+
+        _spawnFloatingText(x, y, text, options = null) {
+            const maxText = this._getMobileEffectLimit('MOBILE_MAX_DAMAGE_NUMBERS', Infinity);
+            if (this.damageNumbers.length >= maxText) return null;
+            const floatingText = new FloatingText(x, y, text, options);
+            this.damageNumbers.push(floatingText);
+            return floatingText;
+        }
+
+        _spawnHitSpark(x, y, options = null) {
+            const maxSparks = this._getMobileEffectLimit('MOBILE_MAX_PARTICLES', Infinity);
+            if (this.hitSparks.length >= maxSparks) return null;
+            const spark = new HitSpark(x, y, options);
+            this._spawnHitSparkInstance(spark);
+            return spark;
+        }
+
+        _spawnHitSparkInstance(spark) {
+            if (!spark) return null;
+            const maxSparks = this._getMobileEffectLimit('MOBILE_MAX_PARTICLES', Infinity);
+            if (this.hitSparks.length >= maxSparks) return null;
+            this.hitSparks.push(spark);
+            return spark;
+        }
+
+        _spawnDamageNumber(x, y, damage, critical = false, options = null) {
+            const maxText = this._getMobileEffectLimit('MOBILE_MAX_DAMAGE_NUMBERS', Infinity);
+            if (this.damageNumbers.length >= maxText) return null;
+            const damageNumber = new DamageNumber(x, y, damage, critical, options);
+            this.damageNumbers.push(damageNumber);
+            return damageNumber;
+        }
+
         setupInput() {
             // Normalize input and use consistent keys (use event.code when available)
             const normalize = (ev) => {
@@ -903,7 +970,7 @@ class Game {
                 const lifetime = (typeof options.lifetime === 'number') ? options.lifetime : 1.15;
                 const velocityY = (typeof options.velocityY === 'number') ? options.velocityY : -105;
 
-                this.damageNumbers.push(new FloatingText(
+                this._spawnFloatingText(
                     x,
                     y + yOffset,
                     text,
@@ -917,7 +984,7 @@ class Game {
                         shadowColor: options.shadowColor || color,
                         shadowBlur: (typeof options.shadowBlur === 'number') ? options.shadowBlur : 16
                     }
-                ));
+                );
             } catch (e) { __err('game', e); }
         }
 
@@ -1363,11 +1430,11 @@ class Game {
                 this.player.golfAmmo = Math.min(8, previousAmmo + 2);
                 const ammoGranted = this.player.golfAmmo - previousAmmo;
                 try {
-                    this.damageNumbers.push(new FloatingText(
+                    this._spawnFloatingText(
                         this.player.x + 32, this.player.y - 40,
                         ammoGranted > 0 ? `+${ammoGranted} GOLF SHOTS` : 'GOLF AMMO FULL',
                         { color: '#A8FF78', lifetime: 1.4, velocityY: -70, font: 'bold 16px Arial' }
-                    ));
+                    );
                 } catch (e) { __err('game', e); }
             }
 
@@ -1427,11 +1494,11 @@ class Game {
                     if (waveDamageTaken === 0 && this.player && this.player.golfAmmo < 8) {
                         this.player.golfAmmo++;
                         try {
-                            this.damageNumbers.push(new FloatingText(
+                            this._spawnFloatingText(
                                 this.player.x + 32, this.player.y - 56,
                                 'CLEAN PAIRING  +1 GOLF SHOT',
                                 { color: '#7DE7FF', lifetime: 1.8, velocityY: -55, font: 'bold 16px Arial' }
-                            ));
+                            );
                         } catch (e) { __err('game', e); }
                     }
 
@@ -1447,11 +1514,11 @@ class Game {
                     // Wave-clear bonus text floating over the arena center
                     try {
                         const cx = (this.viewWidth || this.width) / 2;
-                        this.damageNumbers.push(new FloatingText(
+                        this._spawnFloatingText(
                             cx - (this.camera ? this.camera.x : 0), 120,
                             `PAIRING ${clearedWave} BONUS  +${waveBonus.toLocaleString()}`,
                             { color: '#FFD700', lifetime: 2.2, velocityY: -45, font: 'bold 20px Arial' }
-                        ));
+                        );
                     } catch (e) { __err('game', e); }
 
                     // Heal player between waves
@@ -1459,11 +1526,11 @@ class Game {
                         const heal = Math.max(10, Math.floor(this.player.maxHealth * 0.15));
                         this.player.health = Math.min(this.player.maxHealth, this.player.health + heal);
                         try {
-                            this.damageNumbers.push(new FloatingText(
+                            this._spawnFloatingText(
                                 this.player.x + 32, this.player.y - 20,
                                 `+${heal} HP`,
                                 { color: '#00FF88', lifetime: 1.5, velocityY: -80, font: 'bold 22px Arial' }
-                            ));
+                            );
                         } catch (e) { __err('game', e); }
                     }
 
@@ -1705,7 +1772,7 @@ class Game {
                     const burst = new HitSpark(result.x, result.y, { particleCount: 22 });
                     const colors = ['#4169D8', '#FFD54A', '#F58BDC'];
                     burst.particles.forEach((particle, index) => { particle.color = colors[index % colors.length]; });
-                    this.hitSparks.push(burst);
+                    this._spawnHitSparkInstance(burst);
                     if (this.audioManager) this.audioManager.playSound('golf_shot', { volume: 0.5, rate: 0.8 });
                 }
             }
@@ -1930,7 +1997,7 @@ class Game {
                                         p.color = defeatColors[Math.floor(Math.random() * defeatColors.length)];
                                         p.size = 3 + Math.random() * 5;
                                     }
-                                    this.hitSparks.push(spark);
+                                    this._spawnHitSparkInstance(spark);
                                 }
 
                                 // Show "BOSS DEFEATED" banner
@@ -2185,7 +2252,7 @@ class Game {
                         particle.color = Math.random() > 0.5 ? '#FFD700' : '#FFF700';
                         particle.size = Utils.randomFloat(3, 6);
                     }
-                    this.hitSparks.push(burst);
+                    this._spawnHitSparkInstance(burst);
                 }
                 
                 // Add visual effect for golden idol collection
@@ -2208,7 +2275,7 @@ class Game {
                         }
                         particle.size = Utils.randomFloat(3, 7);
                     }
-                    this.hitSparks.push(burst);
+                    this._spawnHitSparkInstance(burst);
                 }
                 
                 // Add visual effect for damage boost collection
@@ -2231,7 +2298,7 @@ class Game {
                         }
                         particle.size = Utils.randomFloat(4, 8);
                     }
-                    this.hitSparks.push(burst);
+                    this._spawnHitSparkInstance(burst);
                 }
                 
                 // Track power-up collection stats
@@ -2297,18 +2364,18 @@ class Game {
                         // 3. Add floating text showing rewards
                         const idolNum = idx + 1;
                         const collectedCount = this.idolProgress[levelId].filter(Boolean).length;
-                        this.damageNumbers.push(new FloatingText(
+                        this._spawnFloatingText(
                             item.x,
                             item.y - 30,
                             `+${healthRestore} HP`,
                             { color: '#FFD700', lifetime: 1.2, velocityY: -80, font: 'bold 20px Arial' }
-                        ));
-                        this.damageNumbers.push(new FloatingText(
+                        );
+                        this._spawnFloatingText(
                             item.x,
                             item.y - 50,
                             `GOLDEN CUP ${idolNum}/3`,
                             { color: '#FFFFFF', lifetime: 1.5, velocityY: -60, font: 'bold 20px Arial' }
-                        ));
+                        );
 
                         // PROGRESSIVE BONUSES: tiered speed/damage buffs by collected count
                         // These persist for the entire level
@@ -2331,12 +2398,12 @@ class Game {
                         // Show progressive bonus text
                         const speedPercent = Math.round(this.player.idolBonuses.speed * 100);
                         const damagePercent = Math.round(this.player.idolBonuses.damage * 100);
-                        this.damageNumbers.push(new FloatingText(
+                        this._spawnFloatingText(
                             item.x,
                             item.y - 70,
                             `+${speedPercent}% SPD +${damagePercent}% DMG`,
                             { color: '#00FFFF', lifetime: 1.8, velocityY: -40, font: 'bold 18px Arial' }
-                        ));
+                        );
 
                         // If all idols in the level are collected, grant a set bonus
                         const allCollected = this.idolProgress[levelId].every(Boolean);
@@ -2352,12 +2419,12 @@ class Game {
                             if (this.gameMode !== 'survival') {
                                 this.lives = Math.min(this.lives + 1, 9);
                             }
-                            this.damageNumbers.push(new FloatingText(
+                            this._spawnFloatingText(
                                 item.x,
                                 item.y - 90,
                                 this.gameMode === 'survival' ? 'CUP SET! +POWER!' : 'CUP SET! +1 LIFE!',
                                 { color: '#FF00FF', lifetime: 2.5, velocityY: -100, font: 'bold 22px Arial' }
-                            ));
+                            );
                         }
 
                         // Check achievements mid-run
@@ -2489,17 +2556,17 @@ class Game {
                             const maxDn = (this.isMobile && typeof Config !== 'undefined' && typeof Config.MOBILE_MAX_DAMAGE_NUMBERS === 'number') ? Config.MOBILE_MAX_DAMAGE_NUMBERS : Infinity;
                             if (!this.isMobile || this.damageNumbers.length < maxDn) {
                                 const damagePerEnemy = Math.floor(attackResult.totalDamage / attackResult.enemiesHit);
-                                this.damageNumbers.push(new DamageNumber(
+                                this._spawnDamageNumber(
                                     enemy.x + enemy.width / 2,
                                     enemy.y,
                                     damagePerEnemy,
                                     this.player.isKicking,
                                     dnOpts
-                                ));
+                                );
                             }
                         } catch (e) {
                             const damagePerEnemy = Math.floor(attackResult.totalDamage / attackResult.enemiesHit);
-                            this.damageNumbers.push(new DamageNumber(enemy.x + enemy.width / 2, enemy.y, damagePerEnemy, this.player.isKicking, dnOpts));
+                            this._spawnDamageNumber(enemy.x + enemy.width / 2, enemy.y, damagePerEnemy, this.player.isKicking, dnOpts);
                         }
 
                         // Spawn hit sparks only if allowed by mobile config
@@ -2507,11 +2574,11 @@ class Game {
                             const maxParticles = (this.isMobile && typeof Config !== 'undefined' && typeof Config.MOBILE_MAX_PARTICLES === 'number') ? Config.MOBILE_MAX_PARTICLES : Infinity;
                             if (!this.isMobile || (maxParticles > 0 && this.hitSparks.length < maxParticles)) {
                                 const isShadow = !!this.player.isKicking;
-                                this.hitSparks.push(new HitSpark(
+                                this._spawnHitSpark(
                                     enemy.x + enemy.width / 2,
                                     enemy.y + enemy.height / 2,
                                     isShadow ? { particleCount: 14, speedMin: 140, speedMax: 260 } : null
-                                ));
+                                );
                             }
                         } catch (e) { /* ignore particle spawn errors */ }
 
@@ -2710,7 +2777,7 @@ class Game {
                                     : (Math.random() > 0.5 ? '#CC44FF' : '#AA00EE');
                                 particle.size = Utils.randomFloat(2, 5);
                             }
-                            this.hitSparks.push(burst);
+                            this._spawnHitSparkInstance(burst);
                         } catch (e) { __err('game', e); }
                         enemy.thrownProjectiles.splice(i, 1);
                     }
@@ -2814,7 +2881,7 @@ class Game {
                                 particle.color = Math.random() > 0.5 ? feedbackColor : '#FFFFFF';
                                 particle.size = Utils.randomFloat(2, 5);
                             }
-                            this.hitSparks.push(burst);
+                            this._spawnHitSparkInstance(burst);
                         } catch (e) { __err('game', e); }
                         
                         // Play sound (quieter for spray effect)
@@ -2823,12 +2890,12 @@ class Game {
                         }
                         
                         // Show floating text
-                        this.damageNumbers.push(new FloatingText(
+                        this._spawnFloatingText(
                             enemy.x + enemy.width / 2,
                             enemy.y - 10,
                             feedback,
                             { color: feedbackColor, lifetime: 1.5, velocityY: -60, font: 'bold 18px Arial' }
-                        ));
+                        );
                     }
                 }
             }
@@ -2873,11 +2940,11 @@ class Game {
 
                         // Dramatic floating damage text
                         try {
-                            this.damageNumbers.push(new FloatingText(
+                            this._spawnFloatingText(
                                 pcx, playerRect.y - 20,
                                 'BOOM! -' + damage,
                                 { color: '#FF2200', lifetime: 2.0, velocityY: -100, font: 'bold 24px Arial' }
-                            ));
+                            );
                         } catch (e) { __err('game', e); }
 
                         // Explosion hit spark burst
@@ -2889,7 +2956,7 @@ class Game {
                                 particle.color = Math.random() > 0.3 ? '#FF6600' : (Math.random() > 0.5 ? '#FFAA00' : '#FF2200');
                                 particle.size = Utils.randomFloat(3, 7);
                             }
-                            this.hitSparks.push(burst);
+                            this._spawnHitSparkInstance(burst);
                         } catch (e) { __err('game', e); }
                     }
                 }
@@ -2912,11 +2979,11 @@ class Game {
 
                     // Show chain bonus floating text
                     try {
-                        this.damageNumbers.push(new FloatingText(
+                        this._spawnFloatingText(
                             explosion.x, explosion.y - 40,
                             `?? CHAIN x${depth}! +${chainBonus}`,
                             { color: '#FF6600', lifetime: 2.0, velocityY: -130, font: 'bold 24px Arial' }
-                        ));
+                        );
                     } catch (e) { __err('game', e); }
                 }
             }
