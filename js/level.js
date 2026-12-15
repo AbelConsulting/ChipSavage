@@ -444,6 +444,7 @@ class Level {
             if (bgImg && this.useMobileOptimizations && mobilePerfMode === 'low') {
                 bgImg = this._getLowResBackground(bgImg);
             }
+            if (bgImg) bgImg = this._getSeamlessBackground(bgImg);
         } catch (e) { __err('level', e); }
 
         // Main background first (farthest layer)
@@ -453,7 +454,8 @@ class Level {
                 const tileW = Math.max(1, Math.ceil(bgImg.width * scaleY));
                 const parallax = (typeof this.backgroundParallax !== 'undefined') ? this.backgroundParallax : (typeof Config !== 'undefined' ? Config.BACKGROUND_PARALLAX : 0.5);
                 const repeatCount = Math.ceil(w / tileW) + 2;
-                const startX = Math.floor(-((cameraX * parallax) % tileW));
+                const offset = ((cameraX * parallax) % tileW + tileW) % tileW;
+                const startX = Math.floor(-offset);
                 for (let i = 0; i < repeatCount; i++) {
                     const dx = startX + i * tileW;
                     ctx.drawImage(bgImg, 0, 0, bgImg.width, bgImg.height, dx, 0, tileW, h);
@@ -578,6 +580,7 @@ class Level {
         this._tilePatterns = {}; // reserved for future per-canvas pattern caching
         this.cachedSprites = {}; // cache for sprite images
         this._lowResBackgrounds = new WeakMap();
+        this._seamlessBackground = null;
 
         // Static layer caching for pre-rendered non-moving platforms
         this._staticNeedsUpdate = true;
@@ -618,6 +621,62 @@ class Level {
         } catch (error) {
             console.warn('Could not resize the background for low mobile performance mode:', error);
             this._lowResBackgrounds.set(image, image);
+            return image;
+        }
+    }
+
+    _getSeamlessBackground(image) {
+        if (image.width < 2 || image.height < 1) return image;
+        if (this._seamlessBackground && this._seamlessBackground.source === image) {
+            return this._seamlessBackground.canvas;
+        }
+
+        try {
+            const edges = document.createElement('canvas');
+            edges.width = 2;
+            edges.height = image.height;
+            const edgeCtx = edges.getContext('2d', { willReadFrequently: true });
+            if (!edgeCtx) throw new Error('Could not inspect background edges');
+            edgeCtx.drawImage(image, 0, 0, 1, image.height, 0, 0, 1, image.height);
+            edgeCtx.drawImage(image, image.width - 1, 0, 1, image.height, 1, 0, 1, image.height);
+            const pixels = edgeCtx.getImageData(0, 0, 2, image.height).data;
+            let difference = 0;
+            for (let i = 0; i < pixels.length; i += 8) {
+                for (let channel = 0; channel < 4; channel++) {
+                    difference += Math.abs(pixels[i + channel] - pixels[i + 4 + channel]);
+                }
+            }
+            if (difference <= pixels.length / 2) {
+                this._seamlessBackground = { source: image, canvas: image };
+                return image;
+            }
+
+            const blendWidth = Math.max(1, Math.floor(image.width * 0.1));
+            const tileWidth = image.width - blendWidth;
+            const canvas = document.createElement('canvas');
+            canvas.width = tileWidth;
+            canvas.height = image.height;
+            const ctx = canvas.getContext('2d');
+            const strip = document.createElement('canvas');
+            strip.width = blendWidth;
+            strip.height = image.height;
+            const stripCtx = strip.getContext('2d');
+            if (!ctx || !stripCtx) throw new Error('Could not create seamless background canvases');
+
+            ctx.drawImage(image, 0, 0, tileWidth, image.height, 0, 0, tileWidth, image.height);
+            stripCtx.drawImage(image, tileWidth, 0, blendWidth, image.height, 0, 0, blendWidth, image.height);
+            const fade = stripCtx.createLinearGradient(0, 0, blendWidth, 0);
+            fade.addColorStop(0, 'rgba(0, 0, 0, 1)');
+            fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            stripCtx.globalCompositeOperation = 'destination-in';
+            stripCtx.fillStyle = fade;
+            stripCtx.fillRect(0, 0, blendWidth, image.height);
+            ctx.drawImage(strip, 0, 0);
+            this._seamlessBackground = { source: image, canvas };
+            return canvas;
+        } catch (error) {
+            console.warn('Could not make the background seamless:', error);
+            this._seamlessBackground = { source: image, canvas: image };
             return image;
         }
     }

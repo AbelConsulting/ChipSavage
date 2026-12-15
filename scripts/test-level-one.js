@@ -35,6 +35,11 @@ function advance(player, level, frames) {
     for (let i = 0; i < frames; i++) player.update(1 / 60, level);
 }
 
+test('level one allows throwers instead of shield enemies', () => {
+    const { stage } = loadStage();
+    assert.deepEqual(Array.from(stage.enemyConfig.allowedTypes), ['BASIC', 'FIFTH_BASIC', 'THIRD_BASIC']);
+});
+
 test('level one has one fireball-only passage with solid upper and lower bypass blockers', () => {
     const { level, stage, player } = loadStage();
     const gates = level.platforms.filter(p => p.ammoRefill);

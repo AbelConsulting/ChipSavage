@@ -24,7 +24,7 @@ Run, jump and battle through 20 campaign stages, from Pine Valley to the Champio
 
 - [App icon](app-icon-512.png): 512 x 512 PNG with an alpha channel.
 - [Feature graphic](feature-graphic-1024x500.png): 1024 x 500 PNG without alpha.
-- [Pine Valley champion encounter](screenshots/01-pine-valley.png): Chip faces the Greenskeeper in a forest course.
+- [Pine Valley champion encounter](screenshots/01-pine-valley.png): Chip faces the Gopher in a forest course.
 - [Municipal Links](screenshots/02-municipal-links.png): Chip explores a city course with platforms and a Golden Cup.
 - [Crystal Back Nine](screenshots/03-crystal-back-nine.png): Chip crosses a crystal cavern course.
 - [Night Links](screenshots/04-night-links.png): Chip explores a floodlit desert course.
@@ -39,6 +39,8 @@ an Android device. They were captured at 2x from a 960 x 540 CSS viewport,
 producing 1920 x 1080 PNGs. Campaign stages were selected using developer
 tooling, and Chip was moved to the champion trigger for the first image. No
 marketing overlays were added to the screenshots.
+The Pine Valley and Municipal Links screenshots predate the new panoramas and
+must be replaced with current captures before upload.
 
 Compare every image with the actual Android release build and replace it with a
 native-device capture if it differs or if higher source detail is needed. Verify

@@ -82,6 +82,11 @@ The key in `levelData.js` is `bg_<name>`. Two naming conventions are supported:
 **Recommended size:** 1920 × 720 px minimum (wider than the 1280 px viewport to allow parallax scrolling).
 The engine scales the image to fill the canvas height, so any wide landscape image works.
 On the low mobile-performance preset, panoramas are cached at up to 960 px wide rather than hidden.
+The main panorama is cached as a scrolling loop. When its edges do not already
+match, the final 10% is blended over the beginning; keep important text and
+distinctive objects away from the edges.
+The numbered `bg_1`, `bg_2` and `bg_3` panoramas have matching horizontal edges
+and are 1920 × 1080; preserve their seamless edges when replacing them.
 
 ### Tiles (`sprites/backgrounds/tiles/`)
 
