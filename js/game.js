@@ -116,6 +116,8 @@ class Game {
             levelsCompleted: 0,
             perfectLevels: 0,
             levelDamageTaken: 0,  // Reset per level
+            levelDeaths: 0,
+            lifeSafeLevels: 0,
             idolsCollected: 0,
             idolSetsCompleted: 0,
             totalIdolsCollected: 0,  // Across all runs
@@ -734,6 +736,7 @@ class Game {
             this._victoryShownAt = 0;
             this._victoryInputLockoutMs = 0;
             this._isFinalStageComplete = false;
+            this._runStatsFinalized = false;
 
             // Game mode
             this.gameMode = mode || 'arcade';
@@ -781,6 +784,8 @@ class Game {
                 levelsCompleted: 0,
                 perfectLevels: 0,
                 levelDamageTaken: 0,
+                levelDeaths: 0,
+                lifeSafeLevels: 0,
                 idolsCollected: 0,
                 idolSetsCompleted: 0,
                 totalIdolsCollected: parseInt(localStorage.getItem('totalIdolsCollected') || '0'),
@@ -1214,6 +1219,7 @@ class Game {
             // Reset level damage tracking
             try {
                 this.gameStats.levelDamageTaken = 0;
+                this.gameStats.levelDeaths = 0;
             } catch (e) { __err('game', e); }
             
             // Reset music playback rate when loading new level
@@ -1538,7 +1544,7 @@ class Game {
                     // Wave-clear sound
                     try {
                         if (this.audioManager && this.audioManager.playSound) {
-                            this.audioManager.playSound('level_complete', 0.5);
+                            this.audioManager.playSound('wave_complete', 0.5);
                         }
                     } catch (e) { __err('game', e); }
                 }
@@ -1592,6 +1598,9 @@ class Game {
                 if (this.gameStats.levelDamageTaken === 0) {
                     this.gameStats.perfectLevels++;
                 }
+                if ((this.gameStats.levelDeaths || 0) === 0) {
+                    this.gameStats.lifeSafeLevels = (this.gameStats.lifeSafeLevels || 0) + 1;
+                }
             } catch (e) { __err('game', e); }
             
             // No progress/continue system: always play straight through.
@@ -1600,6 +1609,28 @@ class Game {
             // Final stage holds a touch longer so the "FINAL BOSS DOWN!"
             // banner has time to breathe before the fade to victory.
             this._levelCompleteWait = _isFinalStage ? 2.8 : 2.0;
+        }
+
+        _finalizeRunStats() {
+            if (this._runStatsFinalized) return;
+            this._runStatsFinalized = true;
+            this.gameStats.timeSurvived = (Date.now() / 1000) - this.gameStats.startTime;
+            this.gameStats.enemiesDefeated = this.enemyManager.enemiesDefeated || 0;
+            this.gameStats.maxCombo = Math.max(this.gameStats.maxCombo || 0, this.player.comboCount || 0);
+            this.gameStats.score = this.score;
+            this.gameStats.exploderChainKills = this.enemyManager._exploderChainKills || 0;
+
+            try {
+                const totalEnemies = (parseInt(localStorage.getItem('chipsavage_totalEnemiesDefeated') || '0') || 0) + this.gameStats.enemiesDefeated;
+                const totalBosses = (parseInt(localStorage.getItem('chipsavage_totalBossesDefeated') || '0') || 0) + (this.gameStats.bossesDefeated || 0);
+                const totalTime = (parseFloat(localStorage.getItem('chipsavage_totalPlayTime') || '0') || 0) + this.gameStats.timeSurvived;
+                localStorage.setItem('chipsavage_totalEnemiesDefeated', String(totalEnemies));
+                localStorage.setItem('chipsavage_totalBossesDefeated', String(totalBosses));
+                localStorage.setItem('chipsavage_totalPlayTime', String(totalTime));
+                this.gameStats.totalEnemiesDefeated = totalEnemies;
+                this.gameStats.totalBossesDefeated = totalBosses;
+                this.gameStats.totalPlayTime = totalTime;
+            } catch (e) { console.warn('Failed to save cumulative achievement statistics', e); }
         }
 
         victory() {
@@ -1626,12 +1657,7 @@ class Game {
                 } catch (e) { __err('game', e); }
             } catch (e) { __err('game', e); }
 
-            // Check for completion achievement
-            try {
-                if (window.Highscores && typeof Highscores.checkAchievements === 'function') {
-                    Highscores.checkAchievements(this.gameStats);
-                }
-            } catch (e) { __err('game', e); }
+            this._finalizeRunStats();
 
             // Stop gameplay music and play victory jingle if available
             try {
@@ -1666,14 +1692,6 @@ class Game {
 
             // Notify any external UI
             try { this.dispatchGameStateChange && this.dispatchGameStateChange(); } catch (e) { __err('game', e); }
-
-            // Finalize end-of-run statistics (mirrors GAME_OVER handling)
-            try {
-                this.gameStats.timeSurvived = (Date.now() / 1000) - this.gameStats.startTime;
-                this.gameStats.enemiesDefeated = this.enemyManager.enemiesDefeated || 0;
-                this.gameStats.maxCombo = Math.max(this.gameStats.maxCombo, this.player.comboCount || 0);
-                this.gameStats.score = this.score;
-            } catch (e) { __err('game', e); }
 
             // Achievement checks on successful clear
             try {
@@ -2154,6 +2172,7 @@ class Game {
                 try {
                     if (window.Highscores && typeof Highscores.checkAchievements === 'function') {
                         this.gameStats.score = this.score;
+                        this.gameStats.exploderChainKills = this.enemyManager._exploderChainKills || 0;
                         Highscores.checkAchievements(this.gameStats);
                     }
                 } catch (e) { __err('game', e); }
@@ -2510,16 +2529,9 @@ class Game {
                 if (this.player && !this.player._attackDidHit) {
                     this.gameStats.attacksHit++;
                     this.player._attackDidHit = true;
-                    // Track Kick hits for kill attribution
-                    if (this.player.isKicking) {
-                        this.player._lastHitWasShadowStrike = true;
-                    }
-                    // Track air kills (player not on ground)
-                    if (!this.player.grounded) {
-                        this.player._lastHitWasAirborne = true;
-                    }
                 }
             } catch (e) { __err('game', e); }
+            this._recordAttackDefeats(attackResult);
             this.gameStats.totalDamage += attackResult.totalDamage;
 
             // Multi-enemy hit bonus
@@ -2722,19 +2734,6 @@ class Game {
                 }
             } catch (e) { __err('game', e); }
         }
-        // Attribute kills to Kick or air attacks if applicable
-        if (killsDelta > 0) {
-            try {
-                if (this.player._lastHitWasShadowStrike) {
-                    this.gameStats.kickKills = (this.gameStats.kickKills || 0) + killsDelta;
-                }
-                if (this.player._lastHitWasAirborne) {
-                    this.gameStats.airKills = (this.gameStats.airKills || 0) + killsDelta;
-                }
-            } catch (e) { __err('game', e); }
-        }
-        // Reset per-attack flags after kill attribution
-        try { this.player._lastHitWasShadowStrike = false; this.player._lastHitWasAirborne = false; } catch (e) {}
         this.gameStats.maxCombo = Math.max(this.gameStats.maxCombo, this.player.comboCount || 0);
         this.gameStats.currentCombo = this.player.comboCount || 0;
         this.gameStats.comboMultiplier = (typeof this.player.getComboMultiplier === 'function') ? this.player.getComboMultiplier() : 1.0;
@@ -3090,6 +3089,12 @@ class Game {
         }
     }
 
+    _recordAttackDefeats(attackResult) {
+        const defeated = attackResult.enemiesDefeated || 0;
+        if (this.player.isKicking) this.gameStats.kickKills = (this.gameStats.kickKills || 0) + defeated;
+        if (!this.player.onGround) this.gameStats.airKills = (this.gameStats.airKills || 0) + defeated;
+    }
+
     _handlePlayerDeath() {
         if (this.isRespawning || !this.player || this.player.isDying || this.state !== 'PLAYING') return;
 
@@ -3141,6 +3146,7 @@ class Game {
         // Player died - check for remaining lives
         this.lives--;
         this.gameStats.deathsThisRun = (this.gameStats.deathsThisRun || 0) + 1;
+        this.gameStats.levelDeaths = (this.gameStats.levelDeaths || 0) + 1;
 
         // Pity hint: if a brand-new player dies on level 1 without ever
         // tapping attack, surface a stronger prompt so they don't bounce
@@ -3227,26 +3233,7 @@ class Game {
                 } catch (e) { this._gameOverLevelName = ''; }
             }
 
-            // Finalize game statistics
-            this.gameStats.timeSurvived = (Date.now() / 1000) - this.gameStats.startTime;
-            this.gameStats.enemiesDefeated = this.enemyManager.enemiesDefeated || 0;
-            this.gameStats.maxCombo = Math.max(this.gameStats.maxCombo, this.player.comboCount || 0);
-            this.gameStats.score = this.score; // Add score to stats for achievements
-            // Grab chain kill stats from enemyManager
-            this.gameStats.exploderChainKills = this.enemyManager._exploderChainKills || 0;
-
-            // Persist cross-run cumulative stats to localStorage
-            try {
-                const totalEnemies = (parseInt(localStorage.getItem('chipsavage_totalEnemiesDefeated') || '0') || 0) + (this.gameStats.enemiesDefeated || 0);
-                const totalBosses = (parseInt(localStorage.getItem('chipsavage_totalBossesDefeated') || '0') || 0) + (this.gameStats.bossesDefeated || 0);
-                const totalTime = (parseFloat(localStorage.getItem('chipsavage_totalPlayTime') || '0') || 0) + (this.gameStats.timeSurvived || 0);
-                localStorage.setItem('chipsavage_totalEnemiesDefeated', String(totalEnemies));
-                localStorage.setItem('chipsavage_totalBossesDefeated', String(totalBosses));
-                localStorage.setItem('chipsavage_totalPlayTime', String(totalTime));
-                this.gameStats.totalEnemiesDefeated = totalEnemies;
-                this.gameStats.totalBossesDefeated = totalBosses;
-                this.gameStats.totalPlayTime = totalTime;
-            } catch (e) { /* localStorage unavailable */ }
+            this._finalizeRunStats();
 
             // Check for new achievements
             this._gameOverNewAchievements = [];

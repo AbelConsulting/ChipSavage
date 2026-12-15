@@ -19,6 +19,7 @@ class EnemyManager {
         this.aggression = 1.0;
         this.waveNumber = 1;
         this.enemiesDefeated = 0;
+        this._exploderChainKills = 0;
         this.spawningEnabled = true;
         this.bossInstance = null;
         this.forceChase = false; // If true, enemies spawn already chasing the player
@@ -29,6 +30,7 @@ class EnemyManager {
         this.spawnTimer = 0;
         this.waveNumber = 1;
         this.enemiesDefeated = 0;
+        this._exploderChainKills = 0;
         this.aggression = 1.0;
         this.spawningEnabled = true;
         this.bossInstance = null;
@@ -300,14 +302,14 @@ class EnemyManager {
 
     checkPlayerAttack(player) {
         if (!player.isAttacking) {
-            return { hit: false, enemiesHit: 0, totalDamage: 0 };
+            return { hit: false, enemiesHit: 0, enemiesDefeated: 0, totalDamage: 0 };
         }
 
         // If the player exposes an active-frame window for attacks, respect it.
         // This prevents damage during windup/recovery on special moves.
         try {
             if (typeof player.isAttackDamageActive === 'function' && !player.isAttackDamageActive()) {
-                return { hit: false, enemiesHit: 0, totalDamage: 0 };
+                return { hit: false, enemiesHit: 0, enemiesDefeated: 0, totalDamage: 0 };
             }
         } catch (e) { __err('enemyManager:isAttackDamageActive', e); }
 
@@ -321,6 +323,7 @@ class EnemyManager {
         } catch (e) { __err('enemyManager:getAttackHitbox', e); }
 
         let enemiesHit = 0;
+        let enemiesDefeated = 0;
         let totalDamage = 0;
 
         for (const enemy of this.enemies) {
@@ -338,11 +341,13 @@ class EnemyManager {
                         this.audioManager.playSound('kick_hit', { volume: 0.78, rate: 1.02 });
                     }
                     
+                    const wasAlive = enemy.health > 0;
                     if (isShadow) {
                         enemy.takeDamage(damage, knockbackDir, { knockback: 420, hitStun: 0.45 });
                     } else {
                         enemy.takeDamage(damage, knockbackDir);
                     }
+                    if (wasAlive && enemy.health <= 0) enemiesDefeated++;
                     player.hitEnemies.add(enemy);
                     enemiesHit++;
                     totalDamage += damage;
@@ -350,7 +355,7 @@ class EnemyManager {
             }
         }
 
-        return { hit: enemiesHit > 0, enemiesHit, totalDamage };
+        return { hit: enemiesHit > 0, enemiesHit, enemiesDefeated, totalDamage };
     }
 
     checkEnemyAttacks(player) {

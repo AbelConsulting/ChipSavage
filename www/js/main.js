@@ -993,10 +993,11 @@ class GameApp {
     _handleNativeBack() {
         const visible = (id) => {
             const el = document.getElementById(id);
-            return !!(el && !el.hidden && el.style.display !== 'none' && el.offsetParent !== null);
+            return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
         };
         const click = (id) => { const el = document.getElementById(id); if (el) el.click(); };
         try {
+            if (visible('menu-achievements-overlay')) { click('menu-achievements-back'); return true; }
             if (visible('menu-settings-overlay')) { click('menu-settings-back'); return true; }
             if (visible('menu-scores-overlay')) { click('menu-scores-back'); return true; }
         } catch (e) { __err('main', e); }
@@ -1588,7 +1589,8 @@ class GameApp {
             ['boss2_defeat', 'assets/audio/sfx/boss2_defeat.wav'],
             ['boss2_attack', 'assets/audio/sfx/boss2_attack.wav'],
             ['boss2_hurt', 'assets/audio/sfx/boss2_hurt.wav'],
-            ['level_complete', 'assets/audio/sfx/level_complete.wav'],
+            ['level_complete', 'assets/audio/sfx/level_complete_fanfare.wav'],
+            ['wave_complete', 'assets/audio/sfx/level_complete.wav'],
             ['victory', 'assets/audio/sfx/victory.wav'],
             ['powerup', 'assets/audio/sfx/powerup.wav'],
             ['item_pickup', 'assets/audio/sfx/item_pickup.wav'],

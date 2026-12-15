@@ -29,7 +29,8 @@
 - ui_confirm.wav
 - ui_back.wav
 - pause.wav
-- level_complete.wav
+- level_complete_fanfare.wav (campaign level completion)
+- level_complete.wav (survival wave completion)
 - game_over.wav
 - victory.wav
 - powerup.wav
@@ -43,3 +44,7 @@
 - WAV or OGG
 - Short duration (< 2 seconds)
 - 44.1kHz sample rate recommended
+
+The campaign completion fanfare is synthesized by `node scripts/generate-level-fanfare.js`.
+It creates WAV and OGG files and requires `ffmpeg` with `libvorbis`. Copy both
+generated files to `www/assets/audio/sfx` before packaging.

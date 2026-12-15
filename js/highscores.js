@@ -104,13 +104,13 @@ try {
     { id: 'cheating_death', name: 'Mulligan Master', desc: 'Survive 5 close calls in one round', icon: '🏌️', check: (stats) => statNumber(stats.closeCalls) >= 5 },
     { id: 'survivor', name: 'Long Round', desc: 'Stay on the course for 10 minutes', icon: '⏰', check: (stats) => statNumber(stats.timeSurvived) >= 600 },
     { id: 'endurance', name: 'Marathon Round', desc: 'Stay on the course for 20 minutes', icon: '⌛', check: (stats) => statNumber(stats.timeSurvived) >= 1200 },
-    { id: 'no_lives_lost', name: 'One-Ball Round', desc: 'Complete a hole without losing a life', icon: '🏐', check: (stats) => statNumber(stats.levelsCompleted) >= 1 && statNumber(stats.deathsThisRun) === 0 },
+    { id: 'no_lives_lost', name: 'One-Ball Round', desc: 'Complete a hole without losing a life', icon: '🏐', check: (stats) => statNumber(stats.lifeSafeLevels) >= 1 },
 
     // ── Collection & Exploration ──
     { id: 'relic_hunter', name: 'Trophy Cabinet', desc: 'Collect 10 Golden Cups across all rounds', icon: '🏆', check: (stats) => statNumber(stats.totalIdolsCollected) >= 10 },
     { id: 'idol_hoarder', name: 'Full Trophy Case', desc: 'Collect 50 Golden Cups across all rounds', icon: '🏆', check: (stats) => statNumber(stats.totalIdolsCollected) >= 50 },
     { id: 'master_collector', name: 'Triple Crown', desc: 'Complete 3 cup sets in one round', icon: '🏅', check: (stats) => statNumber(stats.idolSetsCompleted) >= 3 },
-    { id: 'completionist', name: 'Grand Slam', desc: 'Collect all 18 cups in a single round', icon: '🏆', check: (stats) => statNumber(stats.idolsCollected) >= 18 },
+    { id: 'completionist', name: 'Grand Slam', desc: 'Collect 18 Golden Cups in a single round', icon: '🏆', check: (stats) => statNumber(stats.idolsCollected) >= 18 },
     { id: 'power_hungry', name: 'Bag Fully Loaded', desc: 'Collect 15 course boosts in one round', icon: '🎒', check: (stats) => statNumber(stats.powerUpsCollected) >= 15 },
 
     // ── Chain Reactions ──
@@ -239,9 +239,13 @@ try {
   }
 
   function saveAchievements(achievements){
-    if (window.safeStorage) { window.safeStorage.setJSON(ACHIEVEMENTS_KEY, achievements); return; }
-    try { localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements)); }
-    catch(e){ console.warn('Failed to save achievements', e); }
+    if (window.safeStorage) {
+      const saved = window.safeStorage.setJSON(ACHIEVEMENTS_KEY, achievements);
+      if (!saved) console.warn('Failed to save achievements');
+      return saved;
+    }
+    try { localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements)); return true; }
+    catch(e){ console.warn('Failed to save achievements', e); return false; }
   }
 
   function checkAchievements(gameStats) {
@@ -256,7 +260,7 @@ try {
       }
     }
     if (newAchievements.length > 0) {
-      saveAchievements(achievements);
+      if (!saveAchievements(achievements)) return [];
 
       // ── Mirror unlocks to Google Play Games (best-effort, fire-and-forget) ──
       try {

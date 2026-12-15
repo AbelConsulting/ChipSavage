@@ -725,13 +725,21 @@
             box-shadow: 0 26px 80px rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
             width: min(440px,90vw); max-height: 85vh; overflow-y: auto;
         }
-        #menu-scores-overlay, #menu-info-overlay, #menu-settings-overlay, #menu-howtoplay-overlay {
+        #menu-scores-overlay, #menu-info-overlay, #menu-settings-overlay, #menu-achievements-overlay, #menu-howtoplay-overlay {
             position: fixed; inset: 0;
             display: flex; justify-content: center; align-items: center;
             z-index: 510;
             background: radial-gradient(ellipse at 50% 30%, rgba(0,0,22,0.92), rgba(0,0,0,0.96));
         }
-        #menu-scores-overlay[hidden], #menu-info-overlay[hidden], #menu-settings-overlay[hidden], #menu-howtoplay-overlay[hidden] { display: none; }
+        #menu-scores-overlay[hidden], #menu-info-overlay[hidden], #menu-settings-overlay[hidden], #menu-achievements-overlay[hidden], #menu-howtoplay-overlay[hidden] { display: none; }
+        .achievements-container { display: grid; gap: 8px; }
+        .achievement-entry { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); color: #b7c0ca; }
+        .achievement-entry.unlocked { border-color: rgba(255,210,70,0.55); background: rgba(255,200,40,0.09); color: #fff; }
+        .achievement-icon { font-size: 24px; }
+        .achievement-info { flex: 1; min-width: 0; }
+        .achievement-name { font-weight: 700; }
+        .achievement-desc { font-size: 13px; margin-top: 3px; }
+        .achievement-status { font-size: 20px; }
     </style>
 </head>
 <body>
@@ -882,10 +890,20 @@
                         </div>
                         <p id="neon-ace-status" role="status" aria-live="polite">Checking skin availability…</p>
                     </section>
+                    <button id="menu-achievements-btn" class="menu-btn">🏅 View Achievements</button>
                     <button id="reset-tutorial-btn" class="menu-btn">💡 Replay Caddie Tips</button>
                     <nav class="legal-links" aria-label="Clubhouse legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav>
                     <button id="menu-settings-back" class="menu-btn menu-btn--primary">← BACK</button>
                 </div>
+            </div>
+
+            <div id="menu-achievements-overlay" hidden>
+                <section class="menu-sub-panel" aria-labelledby="menu-achievements-title">
+                    <h2 id="menu-achievements-title" style="margin:0;color:#fff;font:700 28px 'Space Grotesk',sans-serif">🏅 Achievements</h2>
+                    <p id="menu-achievements-summary" role="status"></p>
+                    <button id="menu-achievements-back" class="menu-btn menu-btn--primary">← BACK TO CLUBHOUSE</button>
+                    <div id="menu-achievements-list"></div>
+                </section>
             </div>
 
             <!-- ── PAUSE OVERLAY ── -->
@@ -960,7 +978,7 @@
     <script src="js/config.js?v=1.0.29"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
-    <script src="js/highscores.js?v=1.0.0" type="module"></script>
+    <script src="js/highscores.js?v=1.0.29" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
     <script src="js/spriteLoader.js?v=1.0.23"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
@@ -970,16 +988,16 @@
     <script src="js/levelEditor.js?v=1.0.0"></script>
     <script src="js/player.js?v=1.0.26"></script>
     <script src="js/enemy.js?v=1.0.24"></script>
-    <script src="js/enemyManager.js?v=1.0.23"></script>
+    <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
     <script src="js/ui.js?v=1.0.26"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.26"></script>
+    <script src="js/game.js?v=1.0.29"></script>
     <script src="js/purchaseManager.js?v=1.0.22"></script>
     <script src="js/skinManager.js?v=1.0.26"></script>
     <script src="js/goldenSkin.js?v=1.0.26"></script>
-    <script src="js/main.js?v=1.0.0" type="module"></script>
+    <script src="js/main.js?v=1.0.29" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1337,12 +1355,14 @@
             const startOverlay   = document.getElementById('start-menu-overlay');
             const scoresOverlay  = document.getElementById('menu-scores-overlay');
             const settingsOverlay= document.getElementById('menu-settings-overlay');
+            const achievementsOverlay = document.getElementById('menu-achievements-overlay');
             const scoresBoardEl  = document.getElementById('menu-scores-board');
 
             const hideAll = () => {
                 if (startOverlay)  startOverlay.classList.add('hidden');
                 if (scoresOverlay) scoresOverlay.style.display  = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'none';
+                if (achievementsOverlay) achievementsOverlay.style.display = 'none';
                 window._startMenuVisible = false;
             };
             window._hideStartMenu = hideAll;
@@ -1351,6 +1371,7 @@
                 if (startOverlay) { startOverlay.classList.remove('hidden'); startOverlay.style.display = ''; }
                 if (scoresOverlay) scoresOverlay.style.display = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'none';
+                if (achievementsOverlay) achievementsOverlay.style.display = 'none';
                 window._startMenuVisible = true;
             };
 
@@ -1596,6 +1617,28 @@
             }
             if (settingsBack) settingsBack.addEventListener('click', () => showStart());
 
+            const achievementsBtn = document.getElementById('menu-achievements-btn');
+            const achievementsBack = document.getElementById('menu-achievements-back');
+            if (achievementsBtn) achievementsBtn.addEventListener('click', () => {
+                const list = document.getElementById('menu-achievements-list');
+                const summary = document.getElementById('menu-achievements-summary');
+                if (list && summary && window.Highscores && typeof Highscores.renderAchievements === 'function') {
+                    const title = Highscores.getPlayerTitle();
+                    summary.textContent = `${title.count}/${title.total} unlocked · ${title.title} · ${Highscores.getPrestigeScore()} prestige`;
+                    Highscores.renderAchievements(list, { includeTitle: false });
+                } else if (summary) {
+                    summary.textContent = 'Achievements are unavailable right now.';
+                }
+                if (settingsOverlay) settingsOverlay.style.display = 'none';
+                if (achievementsOverlay) achievementsOverlay.style.display = 'flex';
+                if (achievementsBack) achievementsBack.focus();
+            });
+            if (achievementsBack) achievementsBack.addEventListener('click', () => {
+                if (achievementsOverlay) achievementsOverlay.style.display = 'none';
+                if (settingsOverlay) settingsOverlay.style.display = 'flex';
+                if (achievementsBtn) achievementsBtn.focus();
+            });
+
             // Settings sliders (menu)
             ['sfx', 'music'].forEach(type => {
                 const slider = document.getElementById('menu-' + type + '-volume');
@@ -1631,7 +1674,8 @@
 
             // Enter key triggers play
             window.addEventListener('keydown', (e) => {
-                if (!window._startMenuVisible) return;
+                if (!window._startMenuVisible || (startOverlay && startOverlay.classList.contains('hidden'))) return;
+                if (e.target && e.target.closest && e.target.closest('button, input, select, textarea, a')) return;
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); }
             });
 

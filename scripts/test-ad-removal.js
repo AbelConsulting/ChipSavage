@@ -32,7 +32,7 @@ function setup() {
         dispatchGameStateChange() {},
         dispatchScoreChange() {}
     });
-    return { game, window, canvas };
+    return { game, window, canvas, context };
 }
 
 for (const mode of ['arcade', 'survival']) {
@@ -93,16 +93,53 @@ test('level completion still schedules the normal transition without an ad servi
     const { game } = setup();
     game.state = 'PLAYING';
     game.gameStats = { levelsCompleted: 0, perfectLevels: 0, levelDamageTaken: 0 };
+    const sounds = [];
+    game.audioManager.playSound = (...args) => sounds.push(args);
     game.completeLevel();
     assert.equal(game.state, 'LEVEL_COMPLETE');
     assert.equal(game._levelCompleteWait, 2);
     assert.equal(game.gameStats.levelsCompleted, 1);
     assert.equal(game.gameStats.perfectLevels, 1);
+    assert.deepEqual(sounds, [['level_complete', 0.8]]);
     game.gameMode = 'survival';
     game.state = 'PLAYING';
     game.completeLevel();
     assert.equal(game.state, 'PLAYING');
     assert.equal(game.gameStats.levelsCompleted, 1);
+    assert.deepEqual(sounds, [['level_complete', 0.8]]);
+});
+
+test('final stage keeps its separate victory cue', () => {
+    const { game, context } = setup();
+    context.LEVEL_CONFIGS = [{}, {}];
+    const calls = [];
+    Object.assign(game, {
+        state: 'PLAYING', currentLevelIndex: 1,
+        gameStats: { levelsCompleted: 0, perfectLevels: 0, levelDamageTaken: 0 },
+        audioManager: {
+            playSound: (...args) => calls.push(['sound', ...args]),
+            stopMusic: (...args) => calls.push(['stop', ...args])
+        }
+    });
+    game.completeLevel();
+    assert.deepEqual(calls, [['stop', 600]]);
+    assert.equal(game._levelCompleteWait, 2.8);
+});
+
+test('survival wave completion keeps its original short cue', () => {
+    const { game, context } = setup();
+    context.ScreenFlash = class {};
+    const sounds = [];
+    Object.assign(game, {
+        gameMode: 'survival', survivalWave: 1, survivalWaveKillsAtStart: 0,
+        survivalWaveKillTarget: 1, survivalWaveDamageAtStart: 0, score: 0,
+        gameStats: { levelDamageTaken: 0 },
+        enemyManager: { enemiesDefeated: 1 },
+        audioManager: { playSound: (...args) => sounds.push(args) },
+        _spawnFloatingText() {}
+    });
+    game._updateSurvivalWave(0.016);
+    assert.deepEqual(sounds, [['wave_complete', 0.5]]);
 });
 
 test('browser and packaged runtime contain no ad manager, ad APIs, or ad revive hooks', () => {
