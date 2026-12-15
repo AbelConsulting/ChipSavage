@@ -15,19 +15,7 @@ const LEVEL_CONFIGS = [
         storyIntro: ["The Divot King has rigged the Underground Tour.",
             "Chip enters to take it back for the players."],
         width: 13200,
-        completion: { bossTriggerX: 12500, exitX: 13100 },
-        boss: {
-            type: "BOSS",
-            spritePrefix: "gopher",
-            bossName: "THE GOPHER",
-            bossTitle: "Caddie of Pine Valley",
-            taunt: "Think you can play on the King's turf?",
-            spawnX: 12940,
-            spawnY: 542,
-            healthMultiplier: 4.0,
-            speedMultiplier: 1.0,
-            attackDamageMultiplier: 1.2
-        },
+        completion: { exitX: 13100 },
         background: 'bg_1',
         music: ['forest_theme', 'gameplay'],
         spawnPoints: [ 
@@ -241,15 +229,15 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 4380, exitX: 5100 },
         boss: {
             type: "BOSS",
-            // Artwork and display name are independent of the boss's combat type.
-            spritePrefix: "boss2",
-            bossName: "THE GREENSKEEPER",
-            taunt: "The King makes the rules. I enforce them.",
+            spritePrefix: "gopher",
+            bossName: "THE GOPHER",
+            bossTitle: "Caddie of Pine Valley",
+            taunt: "Think you can play on the King's turf?",
             spawnX: 4680,
-            spawnY: 520,
-            healthMultiplier: 6.5,
+            spawnY: 482,
+            healthMultiplier: 4.0,
             speedMultiplier: 1.0,
-            attackDamageMultiplier: 1.4
+            attackDamageMultiplier: 1.2
         },
         background: 'bg_1',
         music: ['forest_theme', 'gameplay'],

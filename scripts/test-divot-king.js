@@ -43,13 +43,13 @@ function advanceUntil(boss, player, level, phase, limit = 15) {
     assert.fail(`did not reach ${phase}; current phase ${boss.divotPhase}`);
 }
 
-test('final stage spawns a distinct boss without changing the first Greenskeeper', () => {
+test('final stage spawns a distinct boss without changing the first champion', () => {
     const { boss, stage, baseHealth, first } = setup();
     assert.equal(stage.boss.type, 'BOSS10');
     assert.equal(boss.bossName, 'THE DIVOT KING');
     assert.equal(boss.isBossType(), true);
     assert.equal(boss.maxHealth, Math.floor(baseHealth * stage.boss.healthMultiplier));
-    assert.equal(first.boss.bossName, 'THE GREENSKEEPER');
+    assert.equal(first.boss.bossName, 'THE GOPHER');
 });
 
 test('burrow telegraphs a moving, low hitbox and leaves a damageable recovery', () => {

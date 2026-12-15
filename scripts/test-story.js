@@ -20,7 +20,7 @@ function setup(values = {}) {
         Utils: { drawGoldenIdol() {} },
         __err: (source, error) => { throw error; }
     });
-    for (const file of ['levelData', 'ui', 'game']) {
+    for (const file of ['levelData', 'visualEffects', 'ui', 'game']) {
         vm.runInContext(fs.readFileSync(path.join(root, 'js', `${file}.js`), 'utf8'), context);
     }
     vm.runInContext(`
@@ -56,7 +56,21 @@ test('campaign story is configured for each course and champion', () => {
         assert.equal(course.storyIntro.length, 2, course.name);
         assert.ok(playoff.boss.taunt, playoff.name);
     }
-    assert.ok(context.levels[0].boss.taunt);
+});
+
+test('the first course opens its exit and the playoff waits for its boss', () => {
+    const { context } = setup();
+    const { game, levels } = context;
+    game.level = { loadLevel(config) { this.platforms = config.platforms; } };
+    game.gameStats = {};
+    game.loadLevel(0, { skipMusic: true });
+    assert.equal(levels[0].boss, undefined);
+    assert.equal(game.exitPortal.x, levels[0].completion.exitX);
+    assert.equal(game.exitPortal.y, 620);
+    assert.equal(game.exitPortal.overlaps(levels[0].completion.exitX - 32, 606, 64, 64), true);
+    game.loadLevel(1, { skipMusic: true });
+    assert.equal(levels[1].boss.bossName, 'THE GOPHER');
+    assert.equal(game.exitPortal, null);
 });
 
 test('course and boss cues render story and clear it for stages without story', () => {
@@ -73,10 +87,10 @@ test('course and boss cues render story and clear it for stages without story', 
     assert.ok(drawing.text.includes(levels[0].storyIntro[1]));
 
     ui.showLevelTitle('Playoff', 2);
-    ui.showBossWarning('THE GOPHER', 'Caddie of Pine Valley', levels[0].boss.taunt);
+    ui.showBossWarning('THE GOPHER', 'Caddie of Pine Valley', levels[1].boss.taunt);
     drawing = canvas();
     ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
-    assert.ok(drawing.text.includes(`"${levels[0].boss.taunt}"`));
+    assert.ok(drawing.text.includes(`"${levels[1].boss.taunt}"`));
     assert.ok(!drawing.text.includes(levels[0].storyIntro[0]));
 });
 
@@ -87,13 +101,13 @@ test('story setting persists and hides story while preserving the original cues'
     assert.equal(UIClass.setStoryEnabled(false), true);
     assert.equal(storage.get('chipsavage.storyEnabled'), '0');
     ui.showLevelTitle(levels[0].name, 1, levels[0].storyIntro);
-    ui.showBossWarning('THE GOPHER', 'Caddie of Pine Valley', levels[0].boss.taunt);
+    ui.showBossWarning('THE GOPHER', 'Caddie of Pine Valley', levels[1].boss.taunt);
     const drawing = canvas();
     ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
     assert.ok(drawing.text.includes('HOLE 1'));
     assert.ok(drawing.text.includes('THE GOPHER'));
     assert.ok(!drawing.text.includes(levels[0].storyIntro[0]));
-    assert.ok(!drawing.text.includes(`"${levels[0].boss.taunt}"`));
+    assert.ok(!drawing.text.includes(`"${levels[1].boss.taunt}"`));
     assert.equal(setup(Object.fromEntries(storage)).context.UIClass.isStoryEnabled(), false);
 });
 

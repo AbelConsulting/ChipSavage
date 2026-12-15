@@ -52,25 +52,26 @@ test('Municipal boss uses Big Iron artwork and the ground-slam combat type', () 
     assert.equal(manager.enemies.length, 1);
 });
 
-test('Pine Valley gopher encounter spawns on the final ground and uses its own artwork', () => {
+test('Pine Valley playoff spawns the gopher in the arena with its own artwork', () => {
     const context = setup();
     vm.runInContext(`
         globalThis.run = LEVEL_CONFIGS.find(s => s.id === 'level_1');
-        globalThis.gopher = new EnemyManager().spawnBoss(run.boss, run);
+        globalThis.playoff = LEVEL_CONFIGS.find(s => s.id === 'level_1_boss');
+        globalThis.gopher = new EnemyManager().spawnBoss(playoff.boss, playoff);
     `, context);
-    const { run, gopher, loader } = context;
-    assert.equal(run.boss.spritePrefix, 'gopher');
+    const { run, playoff, gopher, loader } = context;
+    assert.equal(run.boss, undefined);
+    assert.equal(playoff.boss.spritePrefix, 'gopher');
     assert.equal(gopher.bossName, 'THE GOPHER');
     assert.equal(gopher.bossTitle, 'Caddie of Pine Valley');
     assert.equal(gopher.enemyType, 'BOSS');
     assert.equal(gopher.bossAbility, 'charge');
-    assert.ok(run.completion.bossTriggerX > 12370);
-    assert.ok(run.completion.bossTriggerX < gopher.x);
-    assert.ok(gopher.x + gopher.width < run.completion.exitX);
-    const ground = run.platforms.find(p => p.type === 'static' && p.x <= gopher.x &&
-        p.x + p.width >= run.completion.exitX && p.y === 670);
-    assert.ok(ground);
-    assert.equal(gopher.y + gopher.height, ground.y);
+    assert.ok(playoff.completion.bossTriggerX < gopher.x);
+    assert.ok(gopher.x + gopher.width < playoff.completion.exitX);
+    const platform = playoff.platforms.find(p => p.type === 'static' && p.x <= gopher.x &&
+        p.x + p.width >= gopher.x + gopher.width && p.y === 610);
+    assert.ok(platform);
+    assert.equal(gopher.y + gopher.height, platform.y);
     for (const state of ['idle', 'walk', 'attack', 'hurt']) {
         assert.equal(gopher.animations[state].spriteSheet, loader.getSprite(`gopher_${state}`));
         assert.equal(gopher.animations[state].frameCount, 4);
@@ -115,17 +116,15 @@ test('gopher sheets are transparent, preloaded, and packaged as four 128px frame
     }
 });
 
-test('Greenskeeper and original boss artwork remain available, and basic enemies are unchanged', () => {
+test('alternate and original boss artwork remain available, and basic enemies are unchanged', () => {
     const context = setup();
     vm.runInContext(`
-        globalThis.first = new EnemyManager().spawnBoss(LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss);
+        globalThis.first = new EnemyManager().spawnBoss({ type: 'BOSS', spritePrefix: 'boss2' });
         globalThis.original = new EnemyManager().spawnBoss({
-            ...LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss,
-            spritePrefix: undefined, bossName: undefined
+            type: 'BOSS'
         });
         globalThis.basic = new Enemy(0, 0);
     `, context);
-    assert.equal(context.first.bossName, 'THE GREENSKEEPER');
     for (const state of ['idle', 'attack', 'hurt', 'jump']) {
         assert.equal(context.first.animations[state].spriteSheet, context.loader.getSprite(`boss2_${state}`));
     }
@@ -245,10 +244,10 @@ test('champion sheets are preloaded, transparent, and packaged with four visible
     }
 });
 
-test('Greenskeeper uses jump/run states while retaining attack and hurt priority', () => {
+test('alternate boss artwork uses jump/run states while retaining attack and hurt priority', () => {
     const context = setup();
     vm.runInContext(`
-        globalThis.first = new EnemyManager().spawnBoss(LEVEL_CONFIGS.find(s => s.id === 'level_1_boss').boss);
+        globalThis.first = new EnemyManager().spawnBoss({ type: 'BOSS', spritePrefix: 'boss2' });
     `, context);
     const first = context.first;
     first.velocityY = -100;
