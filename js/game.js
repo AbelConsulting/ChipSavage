@@ -1263,7 +1263,7 @@ class Game {
             // (Assumes UI has been updated to support this, or we can just log for now)
             try {
                 if (this.ui && this.ui.showLevelTitle) {
-                    this.ui.showLevelTitle(config.name, index + 1);
+                    this.ui.showLevelTitle(config.name, index + 1, config.storyIntro);
                 }
             } catch (e) { __err('game', e); }
         }
@@ -1911,7 +1911,8 @@ class Game {
                         if (this.ui.showBossWarning) {
                             this.ui.showBossWarning(
                                 bossInst ? bossInst.bossName : null,
-                                bossInst ? bossInst.bossTitle : null
+                                bossInst ? bossInst.bossTitle : null,
+                                this.level.bossConfig.taunt
                             );
                         }
                         // Boss spawn sound

@@ -12,6 +12,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Pine Valley Front Nine",
         id: "level_1",
+        storyIntro: ["The Divot King has rigged the Underground Tour.",
+            "Chip enters to take it back for the players."],
         width: 13200,
         completion: { bossTriggerX: 12500, exitX: 13100 },
         boss: {
@@ -19,6 +21,7 @@ const LEVEL_CONFIGS = [
             spritePrefix: "gopher",
             bossName: "THE GOPHER",
             bossTitle: "Caddie of Pine Valley",
+            taunt: "Think you can play on the King's turf?",
             spawnX: 12940,
             spawnY: 542,
             healthMultiplier: 4.0,
@@ -241,6 +244,7 @@ const LEVEL_CONFIGS = [
             // Artwork and display name are independent of the boss's combat type.
             spritePrefix: "boss2",
             bossName: "THE GREENSKEEPER",
+            taunt: "The King makes the rules. I enforce them.",
             spawnX: 4680,
             spawnY: 520,
             healthMultiplier: 6.5,
@@ -316,6 +320,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Municipal Links",
         id: "level_2",
+        storyIntro: ["The King's marshal controls the city course.",
+            "Chip must get past him to stay in the tour."],
         width: 12000,
         completion: { exitX: 11900 },
         background: 'bg_2',
@@ -461,6 +467,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
             type: "BOSS2",
+            taunt: "No invitation, no championship.",
             spritePrefix: "big_iron",
             spawnX: 3480,
             spawnY: 520,
@@ -526,6 +533,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Summit Driving Range",
         id: "level_3",
+        storyIntro: ["At the summit, whispers reach Chip:",
+            "The King is forcing champions to throw matches."],
         width: 15000,
         completion: { exitX: 14900 },
         background: 'bg_3',
@@ -680,6 +689,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
             type: "BOSS3",
+            taunt: "Throw the match, or the King throws you out!",
             spritePrefix: "range_rat",
             spawnX: 3980,
             spawnY: 520,
@@ -728,6 +738,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Crystal Back Nine",
         id: "level_4",
+        storyIntro: ["The Slice King guards proof of the rigged tour.",
+            "Chip heads into the crystal caves."],
         width: 16000,
         completion: { exitX: 15900 },
         background: 'bg_caves_crystal',
@@ -838,6 +850,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
             type: "BOSS4",
+            taunt: "You'll never get your hands on the King's records.",
             spritePrefix: "slice_king",
             spawnX: 3980,
             spawnY: 520,
@@ -880,6 +893,8 @@ const LEVEL_CONFIGS = [
     {
         name: "The Deep Rough",
         id: "level_5",
+        storyIntro: ["Deep below the course lies the tour's history,",
+            "buried where the King hoped no one would find it."],
         width: 16000,
         completion: { exitX: 15900 },
         background: 'bg_cave_depths',
@@ -994,6 +1009,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3700, exitX: 4400 },
         boss: {
             type: "BOSS5",
+            taunt: "The old tour is buried. Join it!",
             spritePrefix: "bogeyman",
             spawnX: 3980,
             spawnY: 520,
@@ -1036,6 +1052,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Night Links",
         id: "level_6",
+        storyIntro: ["Dr Divot designed the King's crooked courses.",
+            "Chip takes the fight into the lights."],
         width: 12000,
         completion: { exitX: 11900 },
         background: 'bg_neon',
@@ -1140,6 +1158,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
             type: "BOSS6",
+            taunt: "I built this course to make sure you lose.",
             spritePrefix: "dr_divot",
             spawnX: 3480,
             spawnY: 520,
@@ -1182,6 +1201,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Eagle Ridge",
         id: "level_7",
+        storyIntro: ["Caddie Crusher blocks the mountain pass.",
+            "The championship is getting closer."],
         width: 16000,
         completion: { exitX: 15900 },
         background: 'bg_mountains',
@@ -1294,6 +1315,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 4200, exitX: 4900 },
         boss: {
             type: "BOSS7",
+            taunt: "Nobody gets past me to the championship!",
             spritePrefix: "caddie_crusher",
             spawnX: 4480,
             spawnY: 520,
@@ -1337,6 +1359,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Devil's Dogleg",
         id: "level_8",
+        storyIntro: ["The King sends Sand Trap to ambush Chip.",
+            "There's only one way through the Dogleg."],
         width: 16000,
         completion: { exitX: 15900 },
         background: 'bg_alleyway',
@@ -1452,6 +1476,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 4200, exitX: 4900 },
         boss: {
             type: "BOSS8",
+            taunt: "The King sends his regards!",
             spritePrefix: "sand_trap",
             spawnX: 4480,
             spawnY: 520,
@@ -1495,6 +1520,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Midnight Fairway",
         id: "level_9",
+        storyIntro: ["The Scratch King stands between Chip",
+            "and a place in the championship."],
         width: 12000,
         completion: { exitX: 11900 },
         background: 'bg_space',
@@ -1605,6 +1632,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 3200, exitX: 3900 },
         boss: {
             type: "BOSS9",
+            taunt: "Beat me, and you might face the King.",
             spritePrefix: "scratch_king",
             spawnX: 3480,
             spawnY: 520,
@@ -1647,6 +1675,8 @@ const LEVEL_CONFIGS = [
     {
         name: "Championship Course",
         id: "level_10",
+        storyIntro: ["Chip has reached the King's championship.",
+            "One last victory can free the tour."],
         width: 12000,
         completion: { exitX: 11900 },
         background: 'bg_final',
@@ -1757,6 +1787,7 @@ const LEVEL_CONFIGS = [
         completion: { bossTriggerX: 4200, exitX: 4900 },
         boss: {
             type: "BOSS10",
+            taunt: "This is my tour, Savage. You'll never take it!",
             spawnX: 4480,
             spawnY: 520,
             healthMultiplier: 19.0,

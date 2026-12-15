@@ -130,9 +130,32 @@ class UI {
         }
     }
 
-    showLevelTitle(levelName, levelNumber) {
+    static isStoryEnabled() {
+        if (typeof UI._storyEnabled === 'boolean') return UI._storyEnabled;
         try {
-            this._levelTitleUntil = Date.now() + 3000;
+            UI._storyEnabled = localStorage.getItem('chipsavage.storyEnabled') !== '0';
+        } catch (error) {
+            console.warn('Could not read the story setting:', error);
+            UI._storyEnabled = true;
+        }
+        return UI._storyEnabled;
+    }
+
+    static setStoryEnabled(enabled) {
+        try {
+            localStorage.setItem('chipsavage.storyEnabled', enabled ? '1' : '0');
+            UI._storyEnabled = enabled;
+            return true;
+        } catch (error) {
+            console.warn('Could not save the story setting:', error);
+            return false;
+        }
+    }
+
+    showLevelTitle(levelName, levelNumber, storyIntro = []) {
+        try {
+            this._levelStory = UI.isStoryEnabled() && Array.isArray(storyIntro) ? storyIntro : [];
+            this._levelTitleUntil = Date.now() + (this._levelStory.length ? 6000 : 3000);
             this._levelTitleText = `HOLE ${levelNumber}`;
             this._levelNameText = String(levelName || '');
         } catch (e) {
@@ -936,7 +959,10 @@ class UI {
         ctx.fillStyle = 'rgba(255, 215, 0, 0.85)';
         ctx.shadowColor = 'rgba(255, 215, 0, 0.55)';
         ctx.shadowBlur = 8;
-        ctx.fillText('The streets are safe \u2014 for now. Chip Savage endures.', cx, titleY + 66);
+        const victoryStory = (gameStats.idolSetsCompleted || 0) >= 10
+            ? 'Every Golden Cup is home. The tour belongs to the players again.'
+            : 'The King is down. The tour belongs to the players again.';
+        ctx.fillText(UI.isStoryEnabled() ? victoryStory : 'The streets are safe \u2014 for now. Chip Savage endures.', cx, titleY + 66, this.width - 40);
         ctx.restore();
 
         // ── Achievement banners ──
@@ -1940,6 +1966,12 @@ class UI {
                     ctx.shadowBlur = 0;
                     ctx.fillText(this._bossWarningTitle, this.width / 2, this.height / 2 + 130);
                 }
+                if (this._bossWarningTaunt) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'italic 20px Arial';
+                    ctx.shadowBlur = 0;
+                    ctx.fillText('"' + this._bossWarningTaunt + '"', this.width / 2, this.height / 2 + 160, this.width - 40);
+                }
             }
             ctx.restore();
         }
@@ -2162,8 +2194,8 @@ class UI {
                 ctx.globalAlpha = alpha;
                 
                 // Background panel
-                const panelW = 500;
-                const panelH = 120;
+                const panelW = Math.min(this.width - 40, this._levelStory && this._levelStory.length ? 650 : 500);
+                const panelH = this._levelStory && this._levelStory.length ? 180 : 120;
                 const panelX = (this.width - panelW) / 2;
                 const panelY = (this.height - panelH) / 2 - 50;
                 
@@ -2179,13 +2211,19 @@ class UI {
                 ctx.font = 'bold 28px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
-                ctx.fillText(this._levelTitleText, panelX + panelW / 2, panelY + 20);
+                ctx.fillText(this._levelTitleText, panelX + panelW / 2, panelY + 20, panelW - 20);
                 
                 // Level name (e.g., "Forest Outskirts")
                 ctx.fillStyle = '#FFFFFF';
                 ctx.font = 'bold 36px Arial';
                 ctx.textBaseline = 'top';
-                ctx.fillText(this._levelNameText, panelX + panelW / 2, panelY + 55);
+                ctx.fillText(this._levelNameText, panelX + panelW / 2, panelY + 55, panelW - 20);
+                if (this._levelStory) {
+                    ctx.font = '18px Arial';
+                    this._levelStory.forEach((line, index) => {
+                        ctx.fillText(line, panelX + panelW / 2, panelY + 105 + index * 24, panelW - 30);
+                    });
+                }
                 
                 ctx.restore();
             }
@@ -2212,10 +2250,11 @@ class UI {
         }
     }
 
-    showBossWarning(bossName = null, bossTitle = null) {
+    showBossWarning(bossName = null, bossTitle = null, taunt = null) {
         this.bossWarningTime = Date.now() + 3000;
         this._bossWarningName = bossName || null;
         this._bossWarningTitle = bossTitle || null;
+        this._bossWarningTaunt = UI.isStoryEnabled() ? taunt : null;
     }
 
     /**

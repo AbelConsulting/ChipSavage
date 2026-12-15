@@ -864,6 +864,11 @@
                         <input type="range" id="menu-music-volume" min="0" max="100" value="50">
                         <span class="volume-value" id="menu-music-volume-value">50%</span>
                     </div>
+                    <div class="volume-row">
+                        <label for="menu-story-enabled">Story text</label>
+                        <input type="checkbox" id="menu-story-enabled">
+                        <span id="menu-story-status" role="status"></span>
+                    </div>
                     <section class="skin-pack-card" aria-labelledby="neon-ace-title">
                         <h3 id="neon-ace-title">Characters</h3>
                         <p>Neon Ace and Rose Goldentee feature custom animations and glowing outfits. Cosmetic only; included in the Skin Pack.</p>
@@ -959,17 +964,17 @@
     <script src="js/spriteLoader.js?v=1.0.22"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
     <script src="js/visualEffects.js?v=1.0.0"></script>
-    <script src="js/levelData.js?v=1.0.22"></script>
+    <script src="js/levelData.js?v=1.0.25"></script>
     <script src="js/level.js?v=1.0.0"></script>
     <script src="js/levelEditor.js?v=1.0.0"></script>
     <script src="js/player.js?v=1.0.22"></script>
     <script src="js/enemy.js?v=1.0.22"></script>
     <script src="js/enemyManager.js?v=1.0.22"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.0"></script>
+    <script src="js/ui.js?v=1.0.25"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.0"></script>
+    <script src="js/game.js?v=1.0.25"></script>
     <script src="js/purchaseManager.js?v=1.0.22"></script>
     <script src="js/skinManager.js?v=1.0.22"></script>
     <script src="js/goldenSkin.js?v=1.0.22"></script>
@@ -1379,6 +1384,19 @@
             const settingsBtn = document.getElementById('menu-settings-btn');
             const scoresBack  = document.getElementById('menu-scores-back');
             const settingsBack= document.getElementById('menu-settings-back');
+            const storyEnabled = document.getElementById('menu-story-enabled');
+            const storyStatus = document.getElementById('menu-story-status');
+            if (storyEnabled && typeof UI !== 'undefined') {
+                storyEnabled.checked = UI.isStoryEnabled();
+                storyEnabled.addEventListener('change', () => {
+                    if (!UI.setStoryEnabled(storyEnabled.checked)) {
+                        storyEnabled.checked = UI.isStoryEnabled();
+                        if (storyStatus) storyStatus.textContent = 'Could not save story setting.';
+                    } else if (storyStatus) {
+                        storyStatus.textContent = '';
+                    }
+                });
+            }
             const chipSavageToggle = document.getElementById('chip-savage-toggle');
             const neonAceToggle = document.getElementById('neon-ace-toggle');
             const roseGoldenteeToggle = document.getElementById('rose-goldentee-toggle');
