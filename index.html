@@ -871,9 +871,10 @@
                     </div>
                     <section class="skin-pack-card" aria-labelledby="neon-ace-title">
                         <h3 id="neon-ace-title">Characters</h3>
-                        <p>Neon Ace and Rose Goldentee feature custom animations and glowing outfits. Cosmetic only; included in the Skin Pack.</p>
+                        <p>Choose Green Jacket Chip, Neon Ace, or Rose Goldentee. Cosmetic only; included in the Skin Pack.</p>
                         <div class="skin-pack-actions">
                             <button id="chip-savage-toggle" type="button" class="menu-btn skin-pack-primary">Equip Chip Savage</button>
+                            <button id="green-jacket-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Green Jacket Chip</button>
                             <button id="neon-ace-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Neon Ace</button>
                             <button id="rose-goldentee-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Rose Goldentee</button>
                             <button id="skin-pack-purchase" type="button" class="menu-btn skin-pack-primary" hidden>Unlock Skin Pack</button>
@@ -967,7 +968,7 @@
     <script src="js/levelData.js?v=1.0.25"></script>
     <script src="js/level.js?v=1.0.0"></script>
     <script src="js/levelEditor.js?v=1.0.0"></script>
-    <script src="js/player.js?v=1.0.22"></script>
+    <script src="js/player.js?v=1.0.26"></script>
     <script src="js/enemy.js?v=1.0.22"></script>
     <script src="js/enemyManager.js?v=1.0.22"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
@@ -976,8 +977,8 @@
     <script src="js/tutorialHints.js?v=1.0.0"></script>
     <script src="js/game.js?v=1.0.25"></script>
     <script src="js/purchaseManager.js?v=1.0.22"></script>
-    <script src="js/skinManager.js?v=1.0.22"></script>
-    <script src="js/goldenSkin.js?v=1.0.22"></script>
+    <script src="js/skinManager.js?v=1.0.26"></script>
+    <script src="js/goldenSkin.js?v=1.0.26"></script>
     <script src="js/main.js?v=1.0.0" type="module"></script>
 
     <script>
@@ -1398,6 +1399,7 @@
                 });
             }
             const chipSavageToggle = document.getElementById('chip-savage-toggle');
+            const greenJacketToggle = document.getElementById('green-jacket-toggle');
             const neonAceToggle = document.getElementById('neon-ace-toggle');
             const roseGoldenteeToggle = document.getElementById('rose-goldentee-toggle');
             const skinPackPurchase = document.getElementById('skin-pack-purchase');
@@ -1409,7 +1411,7 @@
             const renderNeonAceCard = () => {
                 const purchases = window.PurchaseManager;
                 const skins = window.SkinManager;
-                if (!neonAceStatus || !chipSavageToggle || !neonAceToggle || !roseGoldenteeToggle || !skinPackPurchase || !skinPackRestore) return;
+                if (!neonAceStatus || !chipSavageToggle || !greenJacketToggle || !neonAceToggle || !roseGoldenteeToggle || !skinPackPurchase || !skinPackRestore) return;
                 chipSavageToggle.disabled = !skins;
                 if (skins) {
                     const chipEquipped = !skins.isGoldSkinEnabled();
@@ -1427,6 +1429,11 @@
                 const nativeStore = !!(window.Capacitor &&
                     typeof window.Capacitor.isNativePlatform === 'function' &&
                     window.Capacitor.isNativePlatform());
+                const jacketEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'green-jacket';
+                greenJacketToggle.hidden = !skinAccess;
+                greenJacketToggle.disabled = skinPackBusy;
+                greenJacketToggle.textContent = jacketEquipped ? 'Unequip Green Jacket Chip' : 'Equip Green Jacket Chip';
+                greenJacketToggle.setAttribute('aria-pressed', String(jacketEquipped));
                 const equipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace';
                 neonAceToggle.hidden = !skinAccess;
                 neonAceToggle.disabled = skinPackBusy;
@@ -1444,7 +1451,7 @@
                 skinPackRestore.disabled = skinPackBusy;
 
                 neonAceStatus.textContent = neonAceMessage || (skinAccess
-                    ? (equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : testingUnlock ? 'Testing unlock active — all skins are available.' : 'Skin Pack owned — choose a character.')
+                    ? (jacketEquipped ? 'Green Jacket Chip is equipped.' : equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : testingUnlock ? 'Testing unlock active — all skins are available.' : 'Skin Pack owned — choose a character.')
                     : nativeStore
                         ? 'One-time purchase. Includes Neon Ace and the other premium looks.'
                         : 'The Skin Pack is available in the Android app.');
@@ -1480,6 +1487,7 @@
                     renderNeonAceCard();
                 });
             }
+            wireCharacterToggle(greenJacketToggle, 'green-jacket', 'Green Jacket Chip');
             wireCharacterToggle(neonAceToggle, 'neon-ace', 'Neon Ace');
             wireCharacterToggle(roseGoldenteeToggle, 'rose-goldentee', 'Rose Goldentee');
 

@@ -1483,7 +1483,7 @@ class Player {
             const skinAuraColor = (skinEnabled && typeof GoldenSkin !== 'undefined' && typeof GoldenSkin.getAuraColor === 'function')
                 ? GoldenSkin.getAuraColor(skinVariant)
                 : '#4DA6FF';
-            if (skinEnabled) {
+            if (skinEnabled && skinVariant !== 'green-jacket') {
                 ctx.save();
                 ctx.shadowColor = skinAuraColor;
                 ctx.shadowBlur = 8 + Math.sin(Date.now() / 220) * 3;
@@ -1497,7 +1497,7 @@ class Player {
             } else if (skinEnabled &&
                 typeof GoldenSkin !== 'undefined' &&
                 typeof GoldenSkin.drawAnimation === 'function') {
-                GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant);
+                GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant, this.animationState);
             } else {
                 this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
             }
