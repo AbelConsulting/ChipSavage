@@ -80,6 +80,9 @@ class EnemyManager {
         if (typeof bossConfig.bossName === 'string' && bossConfig.bossName.trim()) {
             boss.bossName = bossConfig.bossName;
         }
+        if (typeof bossConfig.bossTitle === 'string' && bossConfig.bossTitle.trim()) {
+            boss.bossTitle = bossConfig.bossTitle;
+        }
 
         // Snap boss onto the nearest supporting platform to avoid falling through gaps
         try {

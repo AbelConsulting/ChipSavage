@@ -14,7 +14,7 @@ function setup() {
     }
     vm.runInContext(`
         globalThis.loader = spriteLoader;
-        for (const prefix of ['boss', 'boss1', 'boss2', 'basic']) {
+        for (const prefix of ['boss', 'boss1', 'boss2', 'gopher', 'basic']) {
             for (const state of ['idle', 'walk', 'attack', 'attack1', 'hurt']) {
                 spriteLoader.sprites[prefix + '_' + state] = { width: 512, height: 128 };
             }
@@ -49,6 +49,69 @@ test('Municipal boss uses boss1 sheets for all four animations without changing 
     }
     assert.equal(manager.spawnBoss(stage.boss, stage), boss);
     assert.equal(manager.enemies.length, 1);
+});
+
+test('Pine Valley gopher encounter spawns on the final ground and uses its own artwork', () => {
+    const context = setup();
+    vm.runInContext(`
+        globalThis.run = LEVEL_CONFIGS.find(s => s.id === 'level_1');
+        globalThis.gopher = new EnemyManager().spawnBoss(run.boss, run);
+    `, context);
+    const { run, gopher, loader } = context;
+    assert.equal(run.boss.spritePrefix, 'gopher');
+    assert.equal(gopher.bossName, 'THE GOPHER');
+    assert.equal(gopher.bossTitle, 'Caddie of Pine Valley');
+    assert.equal(gopher.enemyType, 'BOSS');
+    assert.equal(gopher.bossAbility, 'charge');
+    assert.ok(run.completion.bossTriggerX > 12370);
+    assert.ok(run.completion.bossTriggerX < gopher.x);
+    assert.ok(gopher.x + gopher.width < run.completion.exitX);
+    const ground = run.platforms.find(p => p.type === 'static' && p.x <= gopher.x &&
+        p.x + p.width >= run.completion.exitX && p.y === 670);
+    assert.ok(ground);
+    assert.equal(gopher.y + gopher.height, ground.y);
+    for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+        assert.equal(gopher.animations[state].spriteSheet, loader.getSprite(`gopher_${state}`));
+        assert.equal(gopher.animations[state].frameCount, 4);
+    }
+});
+
+test('gopher sheets are transparent, preloaded, and packaged as four 128px frames', async () => {
+    const sharp = require('sharp');
+    const { loader } = setup();
+    const loaded = new Map();
+    loader.loadSprite = async (name, assetPath) => { loaded.set(name, assetPath.split('?')[0]); };
+    await loader.loadAllSprites();
+    for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+        const key = `gopher_${state}`;
+        const relative = `assets/sprites/enemies/${key}.png`;
+        assert.equal(loaded.get(key), relative);
+        assert.equal(loader.expectedFrames[key], 4);
+        const animation = loader.createAnimation(key, 4);
+        assert.equal(animation.frameWidth, 128);
+        assert.equal(animation.frameStride, 128);
+        const bytes = fs.readFileSync(path.join(__dirname, '..', relative));
+        assert.deepEqual(fs.readFileSync(path.join(__dirname, '..', 'www', relative)), bytes);
+        const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        assert.equal(info.width, 512);
+        assert.equal(info.height, 128);
+        for (let frame = 0; frame < 4; frame++) {
+            assert.equal(data[frame * 128 * 4 + 3], 0);
+            let opaque = 0;
+            let vest = 0;
+            for (let y = 0; y < 128; y++) {
+                for (let x = frame * 128; x < (frame + 1) * 128; x++) {
+                    const i = (y * 512 + x) * 4;
+                    if (data[i + 3] > 0) {
+                        opaque++;
+                        if (data[i + 1] > data[i] * 1.2 && data[i + 1] > data[i + 2] * 1.2) vest++;
+                    }
+                }
+            }
+            assert.ok(opaque > 1000, `${key} frame ${frame} is empty`);
+            assert.ok(vest > 30, `${key} frame ${frame} lost its green outfit`);
+        }
+    }
 });
 
 test('Greenskeeper uses boss2 artwork, level three uses original artwork, and basic enemies are unchanged', () => {

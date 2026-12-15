@@ -93,6 +93,19 @@ const GoldenSkin = (() => {
                 { l: 0.85, r: 0x74, g: 0xff, b: 0xff },
                 { l: 1.00, r: 0xf3, g: 0xff, b: 0xff }
             ]
+        },
+        'rose-goldentee': {
+            id: 'rose-goldentee',
+            label: 'Rose Goldentee',
+            aura: '#FF83B9',
+            stops: [
+                { l: 0.00, r: 0x30, g: 0x08, b: 0x20 },
+                { l: 0.20, r: 0x83, g: 0x1b, b: 0x4d },
+                { l: 0.40, r: 0xd9, g: 0x38, b: 0x7d },
+                { l: 0.65, r: 0xff, g: 0x85, b: 0xb9 },
+                { l: 0.85, r: 0xff, g: 0xcd, b: 0x89 },
+                { l: 1.00, r: 0xff, g: 0xf7, b: 0xdf }
+            ]
         }
     });
 

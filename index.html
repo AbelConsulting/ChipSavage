@@ -865,10 +865,11 @@
                         <span class="volume-value" id="menu-music-volume-value">50%</span>
                     </div>
                     <section class="skin-pack-card" aria-labelledby="neon-ace-title">
-                        <h3 id="neon-ace-title">⚡ Neon Ace</h3>
-                        <p>Electric violet-and-cyan look with a pulsing glow. A cosmetic-only skin in the Skin Pack.</p>
+                        <h3 id="neon-ace-title">Premium Characters</h3>
+                        <p>Neon Ace and Rose Goldentee feature custom animations and glowing outfits. Cosmetic only; included in the Skin Pack.</p>
                         <div class="skin-pack-actions">
                             <button id="neon-ace-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Neon Ace</button>
+                            <button id="rose-goldentee-toggle" type="button" class="menu-btn skin-pack-primary" hidden>Equip Rose Goldentee</button>
                             <button id="skin-pack-purchase" type="button" class="menu-btn skin-pack-primary" hidden>Unlock Skin Pack</button>
                             <button id="skin-pack-restore" type="button" class="menu-btn" hidden>Restore Purchase</button>
                         </div>
@@ -954,23 +955,23 @@
     <script src="js/utils.js?v=1.0.0"></script>
     <script src="js/highscores.js?v=1.0.0" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
-    <script src="js/spriteLoader.js?v=1.0.0"></script>
+    <script src="js/spriteLoader.js?v=1.0.21-gopher"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
     <script src="js/visualEffects.js?v=1.0.0"></script>
-    <script src="js/levelData.js?v=1.0.0"></script>
+    <script src="js/levelData.js?v=1.0.21-gopher"></script>
     <script src="js/level.js?v=1.0.0"></script>
     <script src="js/levelEditor.js?v=1.0.0"></script>
-    <script src="js/player.js?v=1.0.0"></script>
+    <script src="js/player.js?v=1.0.21-rose-goldentee"></script>
     <script src="js/enemy.js?v=1.0.0"></script>
-    <script src="js/enemyManager.js?v=1.0.0"></script>
+    <script src="js/enemyManager.js?v=1.0.21-gopher"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
     <script src="js/ui.js?v=1.0.0"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
     <script src="js/game.js?v=1.0.0"></script>
-    <script src="js/purchaseManager.js?v=1.0.0"></script>
-    <script src="js/skinManager.js?v=1.0.0"></script>
-    <script src="js/goldenSkin.js?v=1.0.0"></script>
+    <script src="js/purchaseManager.js?v=1.0.21-rose-goldentee"></script>
+    <script src="js/skinManager.js?v=1.0.21-rose-goldentee"></script>
+    <script src="js/goldenSkin.js?v=1.0.21-rose-goldentee"></script>
     <script src="js/main.js?v=1.0.0" type="module"></script>
 
     <script>
@@ -1378,6 +1379,7 @@
             const scoresBack  = document.getElementById('menu-scores-back');
             const settingsBack= document.getElementById('menu-settings-back');
             const neonAceToggle = document.getElementById('neon-ace-toggle');
+            const roseGoldenteeToggle = document.getElementById('rose-goldentee-toggle');
             const skinPackPurchase = document.getElementById('skin-pack-purchase');
             const skinPackRestore = document.getElementById('skin-pack-restore');
             const neonAceStatus = document.getElementById('neon-ace-status');
@@ -1387,7 +1389,7 @@
             const renderNeonAceCard = () => {
                 const purchases = window.PurchaseManager;
                 const skins = window.SkinManager;
-                if (!neonAceStatus || !neonAceToggle || !skinPackPurchase || !skinPackRestore) return;
+                if (!neonAceStatus || !neonAceToggle || !roseGoldenteeToggle || !skinPackPurchase || !skinPackRestore) return;
                 if (!purchases || !skins) {
                     neonAceStatus.textContent = 'Skin services are unavailable right now.';
                     return;
@@ -1402,6 +1404,11 @@
                 neonAceToggle.disabled = skinPackBusy;
                 neonAceToggle.textContent = equipped ? 'Unequip Neon Ace' : 'Equip Neon Ace';
                 neonAceToggle.setAttribute('aria-pressed', String(equipped));
+                const roseEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'rose-goldentee';
+                roseGoldenteeToggle.hidden = !owned;
+                roseGoldenteeToggle.disabled = skinPackBusy;
+                roseGoldenteeToggle.textContent = roseEquipped ? 'Unequip Rose Goldentee' : 'Equip Rose Goldentee';
+                roseGoldenteeToggle.setAttribute('aria-pressed', String(roseEquipped));
                 skinPackPurchase.hidden = owned || !nativeStore;
                 skinPackPurchase.disabled = skinPackBusy;
                 skinPackPurchase.textContent = 'Unlock Skin Pack · ' + purchases.getPriceString();
@@ -1409,29 +1416,32 @@
                 skinPackRestore.disabled = skinPackBusy;
 
                 neonAceStatus.textContent = neonAceMessage || (owned
-                    ? (equipped ? 'Neon Ace is equipped.' : 'Skin Pack owned — equip Neon Ace whenever you like.')
+                    ? (equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : 'Skin Pack owned — choose a character.')
                     : nativeStore
                         ? 'One-time purchase. Includes Neon Ace and the other premium looks.'
                         : 'The Skin Pack is available in the Android app.');
             };
 
-            if (neonAceToggle) {
-                neonAceToggle.addEventListener('click', () => {
+            const wireCharacterToggle = (button, variant, label) => {
+                if (!button) return;
+                button.addEventListener('click', () => {
                     const skins = window.SkinManager;
-                    if (!skins || !skins.isSkinUnlocked('neon-ace')) {
-                        neonAceMessage = 'Neon Ace is locked. Unlock the Skin Pack to equip it.';
-                    } else if (skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace') {
+                    if (!skins || !skins.isSkinUnlocked(variant)) {
+                        neonAceMessage = label + ' is locked. Unlock the Skin Pack to equip this character.';
+                    } else if (skins.isGoldSkinEnabled() && skins.getSkinVariant() === variant) {
                         skins.setGoldSkinEnabled(false);
-                        neonAceMessage = 'Neon Ace unequipped.';
-                    } else if (skins.setSkinVariant('neon-ace')) {
+                        neonAceMessage = label + ' unequipped.';
+                    } else if (skins.setSkinVariant(variant)) {
                         skins.setGoldSkinEnabled(true);
-                        neonAceMessage = 'Neon Ace equipped.';
+                        neonAceMessage = label + ' equipped.';
                     } else {
-                        neonAceMessage = 'Neon Ace could not be equipped.';
+                        neonAceMessage = label + ' could not be equipped.';
                     }
                     renderNeonAceCard();
                 });
-            }
+            };
+            wireCharacterToggle(neonAceToggle, 'neon-ace', 'Neon Ace');
+            wireCharacterToggle(roseGoldenteeToggle, 'rose-goldentee', 'Rose Goldentee');
 
             if (skinPackPurchase) {
                 skinPackPurchase.addEventListener('click', async () => {
@@ -1449,7 +1459,7 @@
                         if (!result.ok) {
                             neonAceMessage = 'Purchase failed: ' + (result.reason || 'unknown error');
                         } else if (purchases.hasSkinPack()) {
-                            neonAceMessage = 'Skin Pack unlocked. Equip Neon Ace below.';
+                            neonAceMessage = 'Skin Pack unlocked. Choose a character.';
                         } else {
                             neonAceMessage = 'Purchase submitted. Waiting for Google Play confirmation.';
                         }
@@ -1478,7 +1488,7 @@
                         if (!result.ok) {
                             neonAceMessage = 'Restore failed: ' + (result.reason || 'unknown error');
                         } else if (purchases.hasSkinPack()) {
-                            neonAceMessage = 'Skin Pack restored. Neon Ace is ready to equip.';
+                            neonAceMessage = 'Skin Pack restored. Choose a character.';
                         } else {
                             neonAceMessage = 'No Skin Pack purchase was found to restore.';
                         }
@@ -1493,7 +1503,7 @@
 
             if (window.PurchaseManager && typeof PurchaseManager.onChange === 'function') {
                 PurchaseManager.onChange((owned) => {
-                    if (owned) neonAceMessage = 'Skin Pack unlocked. Equip Neon Ace below.';
+                    if (owned) neonAceMessage = 'Skin Pack unlocked. Choose a character.';
                     renderNeonAceCard();
                 });
                 if (typeof PurchaseManager.onReady === 'function') {

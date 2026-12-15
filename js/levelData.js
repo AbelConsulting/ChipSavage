@@ -13,7 +13,18 @@ const LEVEL_CONFIGS = [
         name: "Pine Valley Front Nine",
         id: "level_1",
         width: 13200,
-        completion: { exitX: 13100 },
+        completion: { bossTriggerX: 12500, exitX: 13100 },
+        boss: {
+            type: "BOSS",
+            spritePrefix: "gopher",
+            bossName: "THE GOPHER",
+            bossTitle: "Caddie of Pine Valley",
+            spawnX: 12940,
+            spawnY: 542,
+            healthMultiplier: 4.0,
+            speedMultiplier: 1.0,
+            attackDamageMultiplier: 1.2
+        },
         background: 'bg_1',
         music: ['forest_theme', 'gameplay'],
         spawnPoints: [ 

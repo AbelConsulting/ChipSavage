@@ -193,6 +193,8 @@ class Player {
             };
         }
 
+        this.loadCharacterSprites('neon-ace', 'neon_ace');
+        this.loadCharacterSprites('rose-goldentee', 'rose_goldentee');
         this.currentAnimation = this.animations.idle;
 
         // If sprites aren't loaded yet, defer retry until spriteLoader finishes
@@ -200,6 +202,45 @@ class Player {
             spriteLoader && typeof spriteLoader.whenReady === 'function' && !spriteLoader._ready) {
             spriteLoader.whenReady(() => this.loadSprites());
         }
+    }
+
+    loadCharacterSprites(variant, prefix) {
+        const states = {
+            idle: 'idle', walk: 'walk', jump: 'jump', climb: 'climb',
+            attack: 'swing', golf_shot: 'swing', kick: 'kick', hurt: 'hurt', death: 'death'
+        };
+        if (!this.characterAnimations) this.characterAnimations = {};
+        const animations = this.characterAnimations[variant] = {};
+        let pending = false;
+        for (const [state, sheet] of Object.entries(states)) {
+            const name = `${prefix}_${sheet}`;
+            if (spriteLoader._missing && spriteLoader._missing.some(asset => asset.name === name)) {
+                console.error(`Character sprite is unavailable: ${name}`);
+                continue;
+            }
+            const image = spriteLoader.getSprite(name);
+            if (image && this.animations[state]) {
+                animations[state] = new Animation(
+                    image, this.animations[state].frameCount, this.animations[state].frameDuration,
+                    { frameWidth: 64, frameHeight: 64, frameStride: 64 }
+                );
+            } else if (!spriteLoader._ready) {
+                pending = true;
+            } else {
+                console.error(`Character sprite is unavailable: ${name}`);
+            }
+        }
+        if (pending && typeof spriteLoader.whenReady === 'function') {
+            spriteLoader.whenReady(() => this.loadCharacterSprites(variant, prefix));
+        }
+    }
+
+    getCharacterAnimation(variant) {
+        const animations = this.characterAnimations && this.characterAnimations[variant];
+        const animation = animations && animations[this.animationState];
+        if (!animation || !this.currentAnimation) return null;
+        animation.currentFrame = this.currentAnimation.currentFrame;
+        return animation;
     }
 
     handleInput(key, isDown) {
@@ -1391,13 +1432,23 @@ class Player {
 
         // Draw sprite or colored rectangle
         if (this.currentAnimation) {
+            const skinEnabled = (typeof SkinManager !== 'undefined' &&
+                typeof SkinManager.isGoldSkinEnabled === 'function' &&
+                SkinManager.isGoldSkinEnabled());
+            const skinVariant = (skinEnabled && typeof SkinManager.getSkinVariant === 'function')
+                ? SkinManager.getSkinVariant()
+                : 'sapphire';
+            const characterAnimation = skinEnabled
+                ? this.getCharacterAnimation(skinVariant)
+                : null;
+            const displayAnimation = characterAnimation || this.currentAnimation;
             // Add speed boost glow effect
             if (this.speedBoost) {
                 ctx.save();
                 ctx.shadowColor = '#00D9FF';
                 ctx.shadowBlur = 15 + Math.sin(Date.now() / 100) * 5; // Pulsing glow
                 ctx.globalCompositeOperation = 'lighter';
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                displayAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
             // Add health regen glow effect
@@ -1406,7 +1457,7 @@ class Player {
                 ctx.shadowColor = '#00FF88';
                 ctx.shadowBlur = 12 + Math.sin(Date.now() / 120) * 4; // Pulsing green glow
                 ctx.globalCompositeOperation = 'lighter';
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                displayAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
             // Add damage boost glow effect
@@ -1415,7 +1466,7 @@ class Player {
                 ctx.shadowColor = '#FF4444';
                 ctx.shadowBlur = 18 + Math.sin(Date.now() / 90) * 6; // Pulsing red glow
                 ctx.globalCompositeOperation = 'lighter';
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                displayAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
             // Add idol collection bonus glow effect (golden aura)
@@ -1426,15 +1477,9 @@ class Player {
                 ctx.shadowColor = '#FFD700';
                 ctx.shadowBlur = intensity + Math.sin(Date.now() / 150) * (intensity * 0.3); // Pulsing golden glow
                 ctx.globalCompositeOperation = 'lighter';
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                displayAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
-            const skinEnabled = (typeof SkinManager !== 'undefined' &&
-                typeof SkinManager.isGoldSkinEnabled === 'function' &&
-                SkinManager.isGoldSkinEnabled());
-            const skinVariant = (skinEnabled && typeof SkinManager.getSkinVariant === 'function')
-                ? SkinManager.getSkinVariant()
-                : 'sapphire';
             const skinAuraColor = (skinEnabled && typeof GoldenSkin !== 'undefined' && typeof GoldenSkin.getAuraColor === 'function')
                 ? GoldenSkin.getAuraColor(skinVariant)
                 : '#4DA6FF';
@@ -1444,10 +1489,12 @@ class Player {
                 ctx.shadowBlur = 8 + Math.sin(Date.now() / 220) * 3;
                 ctx.globalCompositeOperation = 'lighter';
                 ctx.globalAlpha = 0.55;
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                displayAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
                 ctx.restore();
             }
-            if (skinEnabled &&
+            if (characterAnimation) {
+                characterAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+            } else if (skinEnabled &&
                 typeof GoldenSkin !== 'undefined' &&
                 typeof GoldenSkin.drawAnimation === 'function') {
                 GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant);
