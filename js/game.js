@@ -2871,17 +2871,18 @@ class Game {
                         let feedbackColor = '#FFD54A';
 
                         if (shotType === 'gold') {
+                            enemy.takeDamage(30, directionFromPlayer, { knockback: 0, hitStun: 0 });
                             enemy.isGolfHit = true;
                             enemy.skunkTimer = enemy.skunkDuration;
                             enemy.skunkParticles = [];
                         } else if (shotType === 'fireball') {
-                            enemy.takeDamage(14, directionFromPlayer, { knockback: 180, hitStun: 0.25 });
+                            enemy.takeDamage(45, directionFromPlayer, { knockback: 180, hitStun: 0.25 });
                             enemy.burnTimer = Math.max(enemy.burnTimer || 0, 3.2);
                             enemy.burnTickTimer = 0.65;
                             feedback = 'BURNING!';
                             feedbackColor = '#FF5A1F';
                         } else if (shotType === 'hookshot') {
-                            enemy.takeDamage(12, directionFromPlayer, { knockback: 80, hitStun: 0.45 });
+                            enemy.takeDamage(30, directionFromPlayer, { knockback: 80, hitStun: 0.45 });
                             const dx = enemyCenterX - (this.player.x + this.player.width / 2);
                             const dy = enemyCenterY - (this.player.y + this.player.height / 2);
                             const distanceToEnemy = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -2891,7 +2892,7 @@ class Game {
                             feedbackColor = '#D9E1E8';
                         } else if (shotType === 'bomb') {
                             const falloff = Math.max(0.35, 1 - distance / spray.maxRadius);
-                            const damage = Math.round(42 * falloff);
+                            const damage = Math.round(90 * falloff);
                             enemy.takeDamage(damage, directionFromPlayer, { knockback: 520 * falloff, hitStun: 0.55 });
                             feedback = `BOOM! ${damage}`;
                             feedbackColor = '#FF9B32';
