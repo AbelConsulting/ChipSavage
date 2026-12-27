@@ -174,6 +174,23 @@ test('XR right-controller jump, special attack, grip shot and trigger attack are
     }
 });
 
+test('XR controller confirms the course map once per press', () => {
+    const { app, gamepad, buttons } = setup();
+    gamepad.mapping = 'xr-standard';
+    app._xrSession = { inputSources: [{ handedness: 'right', gamepad }] };
+    let advances = 0;
+    app.game = { state: 'COURSE_MAP', _advanceCourseMap: () => { advances++; } };
+    buttons[0].pressed = true;
+    app._pollXRInputSources();
+    app._pollXRInputSources();
+    assert.equal(advances, 1);
+    buttons[0].pressed = false;
+    app._pollXRInputSources();
+    buttons[0].pressed = true;
+    app._pollXRInputSources();
+    assert.equal(advances, 2);
+});
+
 test('Xbox B kicks while left trigger fires a golf shot', () => {
     const { app, buttons, context } = setup();
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'player.js'), 'utf8');

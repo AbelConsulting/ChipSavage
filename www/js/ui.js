@@ -843,6 +843,130 @@ class UI {
         return `${mins}:${secs.toString().padStart(2, '0')}`;
     }
 
+    getCourseMapButton() {
+        return { x: this.width * 0.365, y: this.height * 0.865, width: this.width * 0.27, height: this.height * 0.09 };
+    }
+
+    drawCourseMap(ctx, levels, currentIndex, progress) {
+        const w = 1280;
+        const h = 720;
+        const courses = levels.filter((level, index) => index % 2 === 0);
+        const rows = Math.ceil(courses.length / 5);
+        const positions = courses.map((course, index) => {
+            const row = Math.floor(index / 5);
+            const col = index % 5;
+            return { x: 180 + (row % 2 ? 4 - col : col) * 230, y: 240 + row * (260 / Math.max(1, rows - 1)) };
+        });
+        const stagePosition = (index) => {
+            const pos = positions[Math.floor(index / 2)];
+            return { x: pos.x + (index % 2 ? 17 : -17), y: pos.y };
+        };
+        const from = stagePosition(currentIndex);
+        const to = stagePosition(currentIndex + 1);
+        const t = progress === null ? 0 : progress * progress * (3 - 2 * progress);
+        const markerX = from.x + (to.x - from.x) * t;
+        const markerY = from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 38;
+
+        ctx.save();
+        ctx.scale(this.width / w, this.height / h);
+        const background = ctx.createLinearGradient(0, 0, 0, h);
+        background.addColorStop(0, '#112e25');
+        background.addColorStop(1, '#071712');
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#d7bc7c';
+        ctx.fillRect(46, 32, w - 92, h - 64);
+        ctx.fillStyle = '#163d2d';
+        ctx.fillRect(54, 40, w - 108, h - 80);
+        ctx.strokeStyle = '#b89b5d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(65, 51, w - 130, h - 102);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#e8d59a';
+        ctx.font = "20px 'Space Grotesk', sans-serif";
+        ctx.fillText('CHIP SAVAGE  /  UNDERGROUND TOUR', w / 2, 78);
+        ctx.font = "bold 52px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillStyle = '#fff2ca';
+        ctx.fillText('THE ROAD TO THE CHAMPIONSHIP', w / 2, 125);
+        ctx.font = "bold 19px 'Space Grotesk', sans-serif";
+        ctx.fillStyle = '#9dd2a5';
+        ctx.fillText(`UP NEXT: HOLE ${currentIndex + 2}  /  ${levels[currentIndex + 1].name.toUpperCase()}`, w / 2, 168, 1050);
+
+        ctx.beginPath();
+        positions.forEach((pos, index) => {
+            if (index === 0) ctx.moveTo(pos.x, pos.y);
+            else ctx.lineTo(pos.x, pos.y);
+        });
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#8ea778';
+        ctx.setLineDash([3, 17]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        positions.forEach((pos, index) => {
+            const reached = index * 2 <= currentIndex + (progress === 1 ? 1 : 0);
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 43, 0, Math.PI * 2);
+            ctx.fillStyle = reached ? '#d9bc74' : '#56765b';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = reached ? '#fff1b7' : '#96ac87';
+            ctx.stroke();
+
+            for (let stage = 0; stage < 2 && index * 2 + stage < levels.length; stage++) {
+                const stageIndex = index * 2 + stage;
+                ctx.beginPath();
+                ctx.arc(pos.x + (stage ? 17 : -17), pos.y, 11, 0, Math.PI * 2);
+                ctx.fillStyle = stageIndex <= currentIndex ? '#277648' : '#283f2e';
+                ctx.fill();
+                ctx.fillStyle = '#fff4d2';
+                ctx.font = "bold 11px 'Space Grotesk', sans-serif";
+                ctx.fillText(String(stageIndex + 1), pos.x + (stage ? 17 : -17), pos.y + 1);
+            }
+
+            ctx.fillStyle = reached ? '#fff0c8' : '#abc1a5';
+            ctx.font = "bold 17px 'Space Grotesk', sans-serif";
+            ctx.fillText(courses[index].name.toUpperCase(), pos.x, pos.y + 67, 210);
+        });
+
+        ctx.beginPath();
+        ctx.ellipse(markerX, markerY - 19, 17, 7, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(markerX, markerY - 32, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff4cb';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#e9802e';
+        ctx.stroke();
+        ctx.fillStyle = '#263d2b';
+        ctx.font = "bold 15px 'Space Grotesk', sans-serif";
+        ctx.fillText('C', markerX, markerY - 31);
+
+        const button = this.getCourseMapButton();
+        const bx = button.x * w / this.width;
+        const by = button.y * h / this.height;
+        const bw = button.width * w / this.width;
+        const bh = button.height * h / this.height;
+        ctx.fillStyle = progress === null ? '#e7aa3c' : '#8c815a';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#fff0b1';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = '#173427';
+        ctx.font = "bold 26px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillText(progress === null ? 'CONTINUE TO NEXT HOLE  >' : 'ON THE MOVE...', bx + bw / 2, by + bh / 2);
+        ctx.fillStyle = '#d0dfc0';
+        ctx.font = "14px 'Space Grotesk', sans-serif";
+        ctx.fillText('TAP BUTTON  /  ENTER  /  CONTROLLER', w / 2, 704);
+        ctx.restore();
+    }
+
     drawLevelComplete(ctx, levelNum, opts = {}) {
         const cx = this.width / 2;
         const cy = this.height / 2;

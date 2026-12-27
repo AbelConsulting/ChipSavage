@@ -159,3 +159,122 @@ test('final showdown and restored tour respect the story setting', () => {
     assert.ok(!drawing.text.includes(`CHIP: "${boss.reply}"`));
     assert.ok(!drawing.text.includes('The championship belongs to the players again.'));
 });
+
+test('course map waits for confirmation, animates, and loads the next stage once', () => {
+    const { context } = setup();
+    const { game, ui, levels } = context;
+    game.ui = ui;
+    game.state = 'LEVEL_COMPLETE';
+    game.currentLevelIndex = 0;
+    game._levelCompleteWait = 0.1;
+    game.audioManager = { playSound() {} };
+    game.dispatchGameStateChange = () => {};
+    const loaded = [];
+    game.loadLevel = index => loaded.push(index);
+
+    game.update(0.1);
+    game.update(1);
+    assert.equal(game.state, 'COURSE_MAP');
+    assert.deepEqual(loaded, []);
+    game.update(1);
+    game.update(10);
+    assert.equal(game.state, 'COURSE_MAP');
+    assert.equal(game._courseMapProgress, null);
+
+    const drawing = canvas();
+    ui.drawCourseMap(drawing.ctx, levels, 0, null);
+    assert.ok(drawing.text.includes('UP NEXT: HOLE 2  /  PINE VALLEY PLAYOFF'));
+    for (let i = 0; i < levels.length; i += 2) {
+        assert.ok(drawing.text.includes(levels[i].name.toUpperCase()));
+    }
+
+    game.canvas = { getBoundingClientRect: () => ({ left: 100, top: 50, width: 640, height: 360 }) };
+    game._handleCourseMapPointer(110, 60);
+    assert.equal(game._courseMapProgress, null);
+    const button = ui.getCourseMapButton();
+    game._handleCourseMapPointer(100 + (button.x + button.width / 2) / 2, 50 + (button.y + button.height / 2) / 2);
+    assert.equal(game._courseMapProgress, 0);
+    game.update(0.55);
+    assert.ok(game._courseMapProgress > 0 && game._courseMapProgress < 1);
+    game._advanceCourseMap();
+    game.update(0.55);
+    assert.equal(game.transitionState, 'FADE_OUT');
+    game.update(1);
+    assert.deepEqual(loaded, [1]);
+    assert.equal(game.state, 'PLAYING');
+});
+
+test('the final stage fades directly to victory instead of opening the course map', () => {
+    const { context } = setup();
+    const { game, levels } = context;
+    game.state = 'LEVEL_COMPLETE';
+    game.currentLevelIndex = levels.length - 1;
+    game._levelCompleteWait = 0.1;
+    game.victory = () => { game.state = 'VICTORY'; };
+    game.update(0.1);
+    game.update(1);
+    assert.equal(game.state, 'VICTORY');
+});
+
+test('every campaign transition has a renderable map destination', () => {
+    const { context } = setup();
+    const { ui, levels } = context;
+    for (let index = 0; index < levels.length - 1; index++) {
+        const drawing = canvas();
+        ui.drawCourseMap(drawing.ctx, levels, index, 0.5);
+        assert.ok(drawing.text.includes(`UP NEXT: HOLE ${index + 2}  /  ${levels[index + 1].name.toUpperCase()}`));
+    }
+});
+
+test('map input accepts keyboard and button taps without triggering gameplay', () => {
+    const { context } = setup();
+    const { game, ui } = context;
+    const windowHandlers = {};
+    const canvasHandlers = {};
+    context.window = { addEventListener: (type, handler) => { windowHandlers[type] = handler; } };
+    context.document.addEventListener = () => {};
+    game.canvas = {
+        addEventListener: (type, handler) => { canvasHandlers[type] = handler; },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 })
+    };
+    game.ui = ui;
+    game.state = 'COURSE_MAP';
+    game._courseMapProgress = null;
+    game._touchKeys = new Set();
+    game.player = { handleInput() { throw new Error('map input reached gameplay'); } };
+    game.audioManager = { playSound() {} };
+    game.setupInput();
+
+    windowHandlers.keydown({ code: 'Enter', repeat: true, preventDefault() {} });
+    assert.equal(game._courseMapProgress, null);
+    windowHandlers.keydown({ code: 'Enter', repeat: false, preventDefault() {} });
+    assert.equal(game._courseMapProgress, 0);
+
+    game._courseMapProgress = null;
+    const button = ui.getCourseMapButton();
+    canvasHandlers.touchstart({
+        preventDefault() {},
+        changedTouches: [{ clientX: button.x + button.width / 2, clientY: button.y + button.height / 2 }]
+    });
+    assert.equal(game._courseMapProgress, 0);
+    canvasHandlers.touchmove({ preventDefault() {} });
+});
+
+test('map movement plays one engine rev per animation', () => {
+    const { context } = setup();
+    const { game } = context;
+    const sounds = [];
+    game.state = 'COURSE_MAP';
+    game._courseMapProgress = null;
+    game.audioManager = { playSound: name => sounds.push(name) };
+
+    game._advanceCourseMap();
+    game._advanceCourseMap();
+    assert.deepEqual(sounds, ['ui_confirm', 'course_drive']);
+    game.update(0.3);
+    game.update(0.3);
+    game.update(0.1);
+    game.update(0.4);
+    game.update(0.1);
+    assert.deepEqual(sounds, ['ui_confirm', 'course_drive']);
+});

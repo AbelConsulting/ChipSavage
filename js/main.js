@@ -307,6 +307,9 @@ class GameApp {
                     if (this.game) {
                         const st = this.game.state;
                         if (st === 'MENU' && window._startMenuVisible) { /* blocked by start menu overlay */ }
+                        else if (st === 'COURSE_MAP') {
+                            this.game._advanceCourseMap();
+                        }
                         else if (st === 'MENU' || st === 'VICTORY') {
                             try { this.game.audioManager && this.game.audioManager.playSound && this.game.audioManager.playSound('ui_confirm'); } catch (e) { __err('main', e); }
                             this.game.startGame(0);
@@ -1571,6 +1574,7 @@ class GameApp {
             ['menu_select', 'assets/audio/sfx/menu_select.wav'],
             ['menu_move', 'assets/audio/sfx/menu_move.wav'],
             ['ui_confirm', 'assets/audio/sfx/ui_confirm.wav'],
+            ['course_drive', 'assets/audio/sfx/course_drive.wav'],
             ['ui_back', 'assets/audio/sfx/ui_back.wav'],
             ['pause', 'assets/audio/sfx/pause.wav'],
             ['game_over', 'assets/audio/sfx/game_over.wav'],

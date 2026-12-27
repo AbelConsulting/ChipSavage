@@ -478,82 +478,12 @@
             display: flex; justify-content: center; align-items: center;
             z-index: 500; pointer-events: auto;
             background:
-                radial-gradient(ellipse at 72% 52%, rgba(255, 188, 105, 0.22), transparent 25%),
-                linear-gradient(180deg, #08121e 0%, #18232b 40%, #414538 63%, #101d18 100%);
+                linear-gradient(180deg, rgba(6, 20, 20, 0.18), rgba(4, 17, 12, 0.38)),
+                url('assets/sprites/backgrounds/bg_1.png') center center / cover no-repeat,
+                #172d24;
             overflow: hidden;
         }
         #start-menu-overlay.hidden { display: none; }
-        .title-course-scene {
-            position: absolute; inset: 0; z-index: 0;
-            overflow: hidden; pointer-events: none;
-            contain: paint;
-        }
-        .title-course-sun {
-            position: absolute; top: 34%; right: 16%;
-            width: clamp(90px, 13vw, 170px); aspect-ratio: 1;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255, 237, 190, 0.82) 0%, rgba(255, 190, 112, 0.28) 43%, transparent 72%);
-            filter: blur(1px);
-            animation: course-sun-glow 12s ease-in-out infinite alternate;
-        }
-        .title-course-cloud {
-            position: absolute; top: 22%; left: -24%;
-            width: clamp(150px, 22vw, 300px); height: 54px;
-            border-radius: 50%;
-            background:
-                radial-gradient(ellipse at 28% 65%, rgba(206, 220, 214, 0.25) 0 28%, transparent 31%),
-                radial-gradient(ellipse at 52% 42%, rgba(206, 220, 214, 0.22) 0 34%, transparent 37%),
-                radial-gradient(ellipse at 74% 65%, rgba(206, 220, 214, 0.20) 0 26%, transparent 29%);
-            filter: blur(8px);
-            opacity: 0.7;
-            animation: course-cloud-drift 72s linear infinite;
-        }
-        .title-course-cloud--high {
-            top: 13%; left: 31%;
-            width: clamp(120px, 17vw, 230px); height: 42px;
-            opacity: 0.42;
-            animation-duration: 96s;
-            animation-delay: -48s;
-        }
-        .title-course-hill {
-            position: absolute;
-            border-radius: 50% 50% 0 0 / 36% 36% 0 0;
-        }
-        .title-course-hill--far {
-            z-index: 1; left: -14%; bottom: 12%;
-            width: 128%; height: 45%;
-            background: linear-gradient(180deg, #344d3c 0%, #172d24 82%);
-            transform: rotate(-2deg);
-        }
-        .title-course-hill--near {
-            z-index: 2; left: 42%; bottom: 7%;
-            width: 76%; height: 36%;
-            background: linear-gradient(180deg, #294632 0%, #10261c 88%);
-            transform: rotate(5deg);
-        }
-        .title-course-fairway {
-            position: absolute; z-index: 3;
-            left: 21%; bottom: -16%;
-            width: 58%; height: 61%;
-            clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
-            background: linear-gradient(90deg, rgba(28, 76, 46, 0.82), rgba(68, 112, 58, 0.84) 50%, rgba(28, 76, 46, 0.82));
-        }
-        .title-course-flagstick {
-            position: absolute; z-index: 4;
-            right: 6%; bottom: 27%;
-            width: 2px; height: clamp(58px, 11vh, 112px);
-            background: linear-gradient(180deg, rgba(255, 250, 224, 0.9), rgba(190, 201, 174, 0.45));
-            box-shadow: 0 0 8px rgba(255, 236, 190, 0.35);
-        }
-        .title-course-flagstick::before {
-            content: "";
-            position: absolute; left: 1px; top: 3px;
-            width: 28px; height: 15px;
-            background: linear-gradient(135deg, #ffd36f, #eb783c);
-            clip-path: polygon(0 0, 100% 18%, 0 100%);
-            transform-origin: left center;
-            animation: course-flag-wave 3.8s ease-in-out infinite;
-        }
         .start-menu-panel {
             position: relative; z-index: 1; display: flex; flex-direction: column;
             align-items: stretch; gap: 18px; padding: 30px 34px 24px;
@@ -563,7 +493,8 @@
                 linear-gradient(180deg, rgba(9, 16, 15, 0.78), rgba(5, 10, 10, 0.84));
             -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
             box-shadow: 0 0 100px rgba(255,200,0,0.08), 0 30px 80px rgba(0,0,0,0.65);
-            width: min(860px, 92vw); max-height: 90vh; overflow-y: auto;
+            box-sizing: border-box;
+            width: min(700px, 92vw); max-height: 90vh; overflow-y: auto;
         }
         .start-menu-title {
             margin: 0;
@@ -630,20 +561,9 @@
             animation: hintBlink 2s ease-in-out infinite;
         }
         @keyframes hintBlink { 0%, 100% { opacity: 0.6; } 50% { opacity: 0.95; } }
-        @keyframes course-cloud-drift {
-            from { transform: translate3d(0, 0, 0); }
-            to { transform: translate3d(145vw, 0, 0); }
-        }
-        @keyframes course-sun-glow {
-            from { opacity: 0.68; transform: scale(0.98); }
-            to { opacity: 0.9; transform: scale(1.04); }
-        }
-        @keyframes course-flag-wave {
-            0%, 100% { transform: skewY(0deg); }
-            50% { transform: skewY(5deg); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .title-course-scene *, .title-course-scene *::before, .title-course-scene *::after { animation: none !important; }
+        @media (min-width: 1100px) and (min-height: 501px) {
+            #start-menu-overlay { justify-content: flex-start; }
+            .start-menu-panel { margin-left: clamp(24px, 5vw, 96px); }
         }
 
         /* Phones in landscape: fit the whole start menu on one screen. */
@@ -912,15 +832,6 @@
 
             <!-- ── START MENU ── -->
             <div id="start-menu-overlay">
-                <div class="title-course-scene" aria-hidden="true">
-                    <div class="title-course-sun"></div>
-                    <div class="title-course-cloud"></div>
-                    <div class="title-course-cloud title-course-cloud--high"></div>
-                    <div class="title-course-hill title-course-hill--far"></div>
-                    <div class="title-course-hill title-course-hill--near"></div>
-                    <div class="title-course-fairway"></div>
-                    <div class="title-course-flagstick"></div>
-                </div>
                 <div class="start-menu-panel">
                     <h1 class="start-menu-title">CHIP</h1>
                     <h2 class="start-menu-subtitle">SAVAGE GOLF</h2>
@@ -1075,7 +986,7 @@
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
     <script src="js/firebase.js?v=1.0.0" type="module"></script>
-    <script src="js/config.js?v=1.0.29"></script>
+    <script src="js/config.js?v=1.0.30"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
     <script src="js/highscores.js?v=1.0.29" type="module"></script>
@@ -1090,14 +1001,14 @@
     <script src="js/enemy.js?v=1.0.24"></script>
     <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.26"></script>
+    <script src="js/ui.js?v=1.0.30"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.29"></script>
+    <script src="js/game.js?v=1.0.30"></script>
     <script src="js/purchaseManager.js?v=1.0.22"></script>
     <script src="js/skinManager.js?v=1.0.26"></script>
     <script src="js/goldenSkin.js?v=1.0.26"></script>
-    <script src="js/main.js?v=1.0.29" type="module"></script>
+    <script src="js/main.js?v=1.0.30" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────

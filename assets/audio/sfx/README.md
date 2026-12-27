@@ -27,6 +27,7 @@
 - menu_select.wav
 - menu_move.wav
 - ui_confirm.wav
+- course_drive.wav (course map movement)
 - ui_back.wav
 - pause.wav
 - level_complete_fanfare.wav (campaign level completion)
@@ -48,3 +49,5 @@
 The campaign completion fanfare is synthesized by `node scripts/generate-level-fanfare.js`.
 It creates WAV and OGG files and requires `ffmpeg` with `libvorbis`. Copy both
 generated files to `www/assets/audio/sfx` before packaging.
+The map engine rev is synthesized by `node scripts/generate-course-drive.js`
+with the same requirements and packaging steps.

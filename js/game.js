@@ -428,6 +428,10 @@ class Game {
                     // without requiring a keyboard or touch input).
                     // Block if the HTML start-menu overlay is active
                     if (this.state === 'MENU' && window._startMenuVisible) return;
+                    if (this.state === 'COURSE_MAP') {
+                        if (!event.repeat) this._advanceCourseMap();
+                        return;
+                    }
                     if (this.state === 'VICTORY') {
                         // After campaign clear: gently fade out and
                         // reload to the main menu rather than instantly
@@ -560,6 +564,11 @@ class Game {
                 // Allow tapping to start/restart in non-playing states
                 // Block if the HTML start-menu overlay is active
                 if (this.state === 'MENU' && window._startMenuVisible) return;
+                if (this.state === 'COURSE_MAP') {
+                    const touch = ev.changedTouches && ev.changedTouches[0];
+                    if (touch) this._handleCourseMapPointer(touch.clientX, touch.clientY);
+                    return;
+                }
                 if (this.state === 'VICTORY') {
                     this._returnToMenuAfterVictory();
                     return;
@@ -602,6 +611,7 @@ class Game {
             const onTouchMove = (ev) => {
                 if (!ev) return;
                 ev.preventDefault();
+                if (this.state !== 'PLAYING') return;
                 const rect = this.canvas.getBoundingClientRect();
                 const touches = Array.from(ev.touches || []);
                 // Clear directional touch keys first
@@ -647,6 +657,10 @@ class Game {
                 if (!ev) return;
                 // Block if the HTML start-menu overlay is active
                 if (this.state === 'MENU' && window._startMenuVisible) return;
+                if (this.state === 'COURSE_MAP') {
+                    this._handleCourseMapPointer(ev.clientX, ev.clientY);
+                    return;
+                }
                 if (this.state === 'VICTORY') {
                     this._returnToMenuAfterVictory();
                     return;
@@ -1557,6 +1571,7 @@ class Game {
             if (this.state === 'LEVEL_COMPLETE') return;
 
             this.state = 'LEVEL_COMPLETE';
+            this._clearAllInput();
             this.dispatchGameStateChange();
             if (typeof Config !== 'undefined' && Config.DEBUG) console.log('Level Complete!');
             // Skip the per-stage jingle before the final victory screen.
@@ -1609,6 +1624,26 @@ class Game {
             // Final stage holds a touch longer so the "FINAL BOSS DOWN!"
             // banner has time to breathe before the fade to victory.
             this._levelCompleteWait = _isFinalStage ? 2.8 : 2.0;
+        }
+
+        _advanceCourseMap() {
+            if (this.state !== 'COURSE_MAP' || this.transitionState || this._courseMapProgress !== null) return;
+            this._courseMapProgress = 0;
+            if (this.audioManager && this.audioManager.playSound) {
+                this.audioManager.playSound('ui_confirm');
+                this.audioManager.playSound('course_drive', 0.65);
+            }
+        }
+
+        _handleCourseMapPointer(clientX, clientY) {
+            const rect = this.canvas.getBoundingClientRect();
+            const x = (clientX - rect.left) * this.ui.width / rect.width;
+            const y = (clientY - rect.top) * this.ui.height / rect.height;
+            const button = this.ui.getCourseMapButton();
+            if (x >= button.x && x <= button.x + button.width &&
+                y >= button.y && y <= button.y + button.height) {
+                this._advanceCourseMap();
+            }
         }
 
         _finalizeRunStats() {
@@ -1807,6 +1842,15 @@ class Game {
     }
 
         update(dt) {
+            if (this.state === 'COURSE_MAP' && this._courseMapProgress !== null && !this.transitionState) {
+                this._courseMapProgress = Math.min(1, this._courseMapProgress + dt / 1.1);
+                if (this._courseMapProgress === 1) {
+                    this.transitionState = 'FADE_OUT';
+                    this.transitionTimer = 0;
+                    this.transitionAlpha = 0;
+                    this.transitionDuration = 1.0;
+                }
+            }
             // Drive the post-level-complete wait off real frame dt instead
             // of setTimeout so it pauses with the rest of the loop.
             if (this._levelCompleteWait && this._levelCompleteWait > 0
@@ -1850,13 +1894,18 @@ class Game {
                         this.transitionTimer = 0;
                         this.transitionAlpha = 1.0;
                         
-                        // Execute level switch
+                        // Pause on the tour map before loading the next stage.
                         const nextIndex = this.currentLevelIndex + 1;
-                        if (typeof LEVEL_CONFIGS !== 'undefined' && nextIndex < LEVEL_CONFIGS.length) {
+                        if (this.state === 'LEVEL_COMPLETE' && typeof LEVEL_CONFIGS !== 'undefined' && nextIndex < LEVEL_CONFIGS.length) {
+                            this._courseMapProgress = null;
+                            this.state = 'COURSE_MAP';
+                            this.dispatchGameStateChange();
+                        } else if (typeof LEVEL_CONFIGS !== 'undefined' && nextIndex < LEVEL_CONFIGS.length) {
                             this.loadLevel(nextIndex);
                             this.state = 'PLAYING';
                             this.dispatchGameStateChange();
                             if (this.enemyManager) this.enemyManager.spawnTimer = 0;
+                            return;
                         } else {
                             this.victory();
                             // Fade IN to the victory screen so it doesn't
@@ -3572,6 +3621,19 @@ class Game {
             this.ctx.save();
             this.ctx.scale(scaleX, scaleY);
             this.ui.drawMenu(this.ctx);
+            this.ctx.restore();
+            return;
+        }
+
+        if (this.state === 'COURSE_MAP') {
+            this.ui.width = this.viewWidth || this.width;
+            this.ui.height = this.viewHeight || this.height;
+            this.ctx.save();
+            this.ctx.scale(this.ctx.canvas.width / this.ui.width, this.ctx.canvas.height / this.ui.height);
+            this.ui.drawCourseMap(this.ctx, LEVEL_CONFIGS, this.currentLevelIndex, this._courseMapProgress);
+            if (this.transitionState || this.transitionAlpha > 0) {
+                this.ui.drawTransition(this.ctx, this.transitionAlpha);
+            }
             this.ctx.restore();
             return;
         }
