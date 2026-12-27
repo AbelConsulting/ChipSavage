@@ -151,14 +151,15 @@ class Level {
     }
 
     /**
-     * Restock configured wall-side ammo shields only when out of ammo and the gate is intact.
-     * Wall ammoRefill coordinates must match a skunkPowerups entry in the level data.
+     * Restock configured progression shields when out of ammo. Gate refills last
+     * until the wall is broken; anchor refills stay available for repeated swings.
+     * ammoRefill coordinates must match a skunkPowerups entry in the level data.
      */
     updateProgressionPickups(player, itemManager) {
         if (player.golfAmmo > 0) return;
-        for (const wall of this.platforms) {
-            if (wall.type !== 'wall' || !wall.ammoRefill) continue;
-            const { x, y } = wall.ammoRefill;
+        for (const platform of this.platforms) {
+            if (!['wall', 'anchor'].includes(platform.type) || !platform.ammoRefill) continue;
+            const { x, y } = platform.ammoRefill;
             const hasPickup = itemManager.items.some(item =>
                 !item.collected && item.type === 'SKUNK_POWERUP' &&
                 ((item.sourceX === x && item.sourceY === y) || (item.x === x && item.baseY === y))

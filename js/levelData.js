@@ -1371,6 +1371,10 @@ const LEVEL_CONFIGS = [
             { x: 3050, y: 590, width: 3000, height: 40, type: 'static', tile: 'ground3_tile' },
             { x: 6550, y: 610, width: 3200, height: 40, type: 'static', tile: 'ground3_tile' },
             { x: 10250, y: 600, width: 5750, height: 40, type: 'static', tile: 'ground3_tile' },
+            // Burn through the sealed passage; the nearby shield restocks spent shots.
+            { x: 4300, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 4300, y: 400, width: 90, height: 190, type: 'wall', material: 'vine', ammoRefill: { x: 4120, y: 550 } },
+            { x: 4300, y: 590, width: 90, height: 310, type: 'wall', material: 'solid' },
             // Abyssal Caverns: perilous gaps, narrow bridges, treacherous drops
             // Threshold: rocky ledges at the abyss entrance
             { x: 200, y: 520, width: 220, height: 24, type: 'static', tile: 'platform5_tile' },
@@ -1416,10 +1420,12 @@ const LEVEL_CONFIGS = [
             // Final Descent: steep drops to boss approach
             { x: 10400, y: 350, width: 200, height: 24, type: 'static', tile: 'platform4_tile' },
             { x: 10800, y: 450, width: 300, height: 24, type: 'static', tile: 'platform5_tile' },
-            { x: 11400, y: 380, width: 180, height: 24, type: 'static', tile: 'platform4_tile' },
+            // An isolated trophy perch is reached by swinging from the descent shelf.
+            { x: 11200, y: 80, width: 48, height: 48, type: 'anchor', ammoRefill: { x: 10600, y: 560 } },
+            { x: 11500, y: 180, width: 200, height: 24, type: 'static', tile: 'platform4_tile' },
 
             // Boss Gauntlet
-            { x: 12000, y: 460, width: 140, height: 24, type: 'moving', axis: 'x', range: 140, speed: 2.2, tile: 'platform4_tile' },
+            { x: 12300, y: 460, width: 140, height: 24, type: 'moving', axis: 'x', range: 140, speed: 2.2, tile: 'platform4_tile' },
             { x: 12500, y: 380, width: 140, height: 24, type: 'moving', axis: 'x', range: 140, speed: 2.2, timeOffset: 1.0, tile: 'platform4_tile' },
             { x: 13100, y: 470, width: 700, height: 24, type: 'static', tile: 'platform4_tile' },
             { x: 14100, y: 400, width: 400, height: 24, type: 'static', tile: 'platform5_tile' },
@@ -1428,7 +1434,7 @@ const LEVEL_CONFIGS = [
         idols: [
             { x: 2100, y: 420 },
             { x: 7700, y: 470 },
-            { x: 14300, y: 470 }
+            { x: 11580, y: 140 }
         ],
         speedBoosts: [
             { x: 1500, y: 520 },    // Early depths
@@ -1444,7 +1450,9 @@ const LEVEL_CONFIGS = [
         ],
         skunkPowerups: [
             { x: 2900, y: 480 },   // Lava cavern skunk ammo
-            { x: 7600, y: 410 }    // Volcanic vent skunk ammo
+            { x: 7600, y: 410 },   // Volcanic vent skunk ammo
+            { x: 4120, y: 550 },
+            { x: 10600, y: 560 }
         ],
         enemyConfig: {
             spawnInterval: 1.2,
@@ -1531,6 +1539,13 @@ const LEVEL_CONFIGS = [
             { x: 2750, y: 580, width: 2600, height: 40, type: 'static', tile: 'ground3_tile' },
             { x: 5800, y: 600, width: 2500, height: 40, type: 'static', tile: 'ground3_tile' },
             { x: 8750, y: 590, width: 3250, height: 40, type: 'static', tile: 'ground3_tile' },
+            // Sealed circuit gates require a stun shot followed by a bomb.
+            { x: 3900, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 3900, y: 400, width: 90, height: 180, type: 'wall', material: 'shock', ammoRefill: { x: 3720, y: 540 } },
+            { x: 3900, y: 580, width: 90, height: 320, type: 'wall', material: 'solid' },
+            { x: 6800, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 6800, y: 400, width: 90, height: 200, type: 'wall', material: 'rock', ammoRefill: { x: 6620, y: 560 } },
+            { x: 6800, y: 600, width: 90, height: 300, type: 'wall', material: 'solid' },
             // Neon Nexus: dense urban obstacle course, lots of moving parts
             // Entrance Scaffolding
             { x: 180, y: 510, width: 200, height: 24, type: 'static', tile: 'platform2_tile' },
@@ -1600,7 +1615,9 @@ const LEVEL_CONFIGS = [
         ],
         skunkPowerups: [
             { x: 2700, y: 490 },   // Storm ruins skunk ammo
-            { x: 7300, y: 430 }    // Thunder peak skunk ammo
+            { x: 7300, y: 430 },   // Thunder peak skunk ammo
+            { x: 3720, y: 540 },
+            { x: 6620, y: 560 }
         ],
         enemyConfig: {
             spawnInterval: 1.5,
@@ -1686,6 +1703,16 @@ const LEVEL_CONFIGS = [
             { x: 2600, y: 570, width: 2500, height: 40, type: 'static', tile: 'ground2_tile' },
             { x: 5600, y: 590, width: 2400, height: 40, type: 'static', tile: 'ground3_tile' },
             { x: 8500, y: 580, width: 3500, height: 40, type: 'static', tile: 'ground2_tile' },
+            // The championship tests all three ball types in sequence.
+            { x: 3300, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 3300, y: 400, width: 90, height: 170, type: 'wall', material: 'rock', ammoRefill: { x: 3120, y: 530 } },
+            { x: 3300, y: 570, width: 90, height: 330, type: 'wall', material: 'solid' },
+            { x: 6300, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 6300, y: 400, width: 90, height: 190, type: 'wall', material: 'vine', ammoRefill: { x: 6120, y: 550 } },
+            { x: 6300, y: 590, width: 90, height: 310, type: 'wall', material: 'solid' },
+            { x: 9300, y: -720, width: 90, height: 1120, type: 'wall', material: 'solid' },
+            { x: 9300, y: 400, width: 90, height: 180, type: 'wall', material: 'shock', ammoRefill: { x: 9120, y: 540 } },
+            { x: 9300, y: 580, width: 90, height: 320, type: 'wall', material: 'solid' },
             // Final Showdown: the hardest platforming, every trick used
             // War Zone Entry: tight quick hops
             { x: 150, y: 500, width: 160, height: 24, type: 'static', tile: 'platform2_tile' },
@@ -1732,13 +1759,14 @@ const LEVEL_CONFIGS = [
             { x: 9200, y: 480, width: 300, height: 24, type: 'static', tile: 'platform2_tile' },
             { x: 9700, y: 380, width: 250, height: 24, type: 'static', tile: 'platform6_tile' },
             { x: 10150, y: 480, width: 500, height: 24, type: 'static', tile: 'platform4_tile' },
-            { x: 10800, y: 400, width: 350, height: 24, type: 'static', tile: 'platform2_tile' },
-            { x: 11300, y: 500, width: 300, height: 24, type: 'static', tile: 'platform4_tile' }
+            // Swing from the last shelf to the isolated championship trophy.
+            { x: 10750, y: 80, width: 48, height: 48, type: 'anchor', ammoRefill: { x: 10000, y: 540 } },
+            { x: 11050, y: 180, width: 200, height: 24, type: 'static', tile: 'platform4_tile' }
         ],
         idols: [
             { x: 2300, y: 270 },
             { x: 7600, y: 390 },
-            { x: 11250, y: 430 }
+            { x: 11120, y: 140 }
         ],
         speedBoosts: [
             { x: 1300, y: 470 },    // Early final stretch
@@ -1755,7 +1783,11 @@ const LEVEL_CONFIGS = [
         ],
         skunkPowerups: [
             { x: 2500, y: 500 },   // Void entrance skunk ammo
-            { x: 7500, y: 440 }    // Shadow chamber skunk ammo
+            { x: 7500, y: 440 },   // Shadow chamber skunk ammo
+            { x: 3120, y: 530 },
+            { x: 6120, y: 550 },
+            { x: 9120, y: 540 },
+            { x: 10000, y: 540 }
         ],
         enemyConfig: {
             spawnInterval: 1.3,
