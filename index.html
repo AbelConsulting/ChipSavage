@@ -231,10 +231,14 @@
         #game-over-controls { display: none !important; }
 
         .touch-btn {
+            --touch-glow: rgba(181, 220, 151, 0.28);
+            --touch-glow-strong: rgba(181, 220, 151, 0.58);
             box-sizing: border-box;
             width: 56px; height: 56px;
-            background: linear-gradient(150deg, rgba(35, 72, 48, 0.96), rgba(8, 25, 19, 0.98));
-            border: 1px solid rgba(218, 194, 130, 0.76);
+            background:
+                radial-gradient(ellipse at 32% 16%, rgba(255, 255, 255, 0.24), transparent 48%),
+                linear-gradient(150deg, rgba(35, 72, 48, 0.96), rgba(8, 25, 19, 0.98));
+            border: 1px solid rgba(209, 222, 174, 0.82);
             border-radius: 50%; color: #FFF9E8;
             font-size: 24px; font-weight: 700;
             display: inline-flex; justify-content: center; align-items: center;
@@ -244,8 +248,8 @@
             touch-action: none;
             -webkit-tap-highlight-color: transparent;
             -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 4px 12px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(13, 36, 24, 0.52);
-            transition: transform 90ms ease, filter 160ms ease, box-shadow 160ms ease;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -5px 10px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(13, 36, 24, 0.7), 0 0 10px var(--touch-glow), 0 4px 12px rgba(0, 0, 0, 0.34);
+            transition: transform 90ms ease, filter 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
         }
         .touch-btn--golf   { transition: opacity 0.3s ease, filter 0.3s ease, transform 90ms ease, box-shadow 160ms ease; }
         .touch-btn--shot-cycle { display: none; }
@@ -254,19 +258,21 @@
             content: "";
             position: absolute;
             inset: 3px;
-            border: 1px solid rgba(255, 248, 220, 0.20);
+            border: 1px solid rgba(255, 248, 220, 0.30);
             border-radius: inherit;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), transparent 42%, rgba(255, 255, 255, 0.025));
+            box-shadow: inset 0 0 7px var(--touch-glow);
             pointer-events: none;
         }
         #actions .touch-btn.is-pressed {
-            border-color: #F6D46A;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 2px rgba(246, 212, 106, 0.20), 0 5px 15px rgba(0, 0, 0, 0.42);
+            border-color: rgba(255, 245, 195, 0.98);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 0 0 2px var(--touch-glow), 0 0 16px var(--touch-glow-strong), 0 5px 15px rgba(0, 0, 0, 0.42);
         }
         #actions .touch-btn:focus-visible { outline-color: #F6D46A; }
-        #btn-attack { left: 8px; top: 8px; width: 62px; height: 62px; border-color: rgba(226, 179, 120, 0.92); background: linear-gradient(145deg, #59412E, #241D17 82%); }
-        #btn-jump { right: 0; bottom: 0; width: 72px; height: 72px; font-size: 32px; color: #163A28; background: linear-gradient(145deg, #FFF9E8, #D8E6CB); border: 2px solid #E5C76F; box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 14px rgba(0, 0, 0, 0.38), 0 0 0 2px rgba(14, 43, 26, 0.62); }
-        #btn-special { right: 8px; top: 6px; width: 48px; height: 48px; font-size: 20px; border-color: rgba(182, 208, 155, 0.78); }
-        #btn-skunk { left: 10px; bottom: 0; color: #FFE08A; border-color: rgba(246, 212, 106, 0.92); background: linear-gradient(145deg, #385538, #13291D 82%); }
+        #btn-attack { --touch-glow: rgba(232, 158, 84, 0.38); --touch-glow-strong: rgba(255, 171, 90, 0.72); left: 8px; top: 8px; width: 62px; height: 62px; border-color: rgba(226, 179, 120, 0.92); background: radial-gradient(ellipse at 32% 16%, rgba(255, 230, 190, 0.24), transparent 48%), linear-gradient(145deg, #59412E, #241D17 82%); }
+        #btn-jump { --touch-glow: rgba(246, 212, 106, 0.34); --touch-glow-strong: rgba(255, 219, 112, 0.68); right: 0; bottom: 0; width: 72px; height: 72px; font-size: 32px; color: #163A28; background: radial-gradient(ellipse at 32% 16%, rgba(255, 255, 255, 0.72), transparent 48%), linear-gradient(145deg, #FFF9E8, #D8E6CB); border: 2px solid #E5C76F; box-shadow: inset 0 1px 0 #FFFFFF, 0 0 12px var(--touch-glow), 0 4px 14px rgba(0, 0, 0, 0.38), 0 0 0 2px rgba(14, 43, 26, 0.62); }
+        #btn-special { --touch-glow: rgba(177, 255, 123, 0.52); --touch-glow-strong: rgba(177, 255, 123, 0.92); right: 8px; top: 6px; width: 48px; height: 48px; font-size: 20px; color: #F3FFD9; border-color: rgba(202, 255, 159, 0.96); background: radial-gradient(ellipse at 32% 16%, rgba(247, 255, 220, 0.34), transparent 48%), linear-gradient(145deg, #496E3B, #14291C 82%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -5px 10px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(13, 36, 24, 0.7), 0 0 14px var(--touch-glow), 0 4px 12px rgba(0, 0, 0, 0.34); }
+        #btn-skunk { --touch-glow: rgba(246, 212, 106, 0.4); --touch-glow-strong: rgba(255, 218, 101, 0.78); left: 10px; bottom: 0; color: #FFE08A; border-color: rgba(246, 212, 106, 0.92); background: radial-gradient(ellipse at 32% 16%, rgba(255, 255, 220, 0.22), transparent 48%), linear-gradient(145deg, #385538, #13291D 82%); }
         #btn-skunk::after {
             content: attr(data-ammo);
             position: absolute; right: -5px; top: -7px;
@@ -950,9 +956,9 @@
                     <button class="touch-btn touch-btn--restart" id="btn-restart" style="display:none;" aria-label="Restart">↺</button>
                 </div>
                 <div id="actions" class="control-group">
-                    <button class="touch-btn touch-btn--attack"  id="btn-attack"  aria-label="Attack" title="Attack">🗡</button>
+                    <button class="touch-btn touch-btn--attack"  id="btn-attack"  aria-label="Punch" title="Punch">🥊</button>
                     <button class="touch-btn touch-btn--jump"    id="btn-jump"    aria-label="Jump" title="Jump">⤴</button>
-                    <button class="touch-btn touch-btn--special" id="btn-special" aria-label="Kick" title="Kick">💥</button>
+                    <button class="touch-btn touch-btn--special" id="btn-special" aria-label="Kick" title="Kick">🦵</button>
                     <button class="touch-btn touch-btn--shot-cycle" id="btn-shot-cycle" aria-label="Change golf shot">🟡</button>
                     <button class="touch-btn touch-btn--golf" id="btn-skunk" data-ammo="0" aria-label="Fire Stun shot">⚡</button>
                 </div>
