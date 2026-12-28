@@ -527,6 +527,7 @@
             display: flex; flex-direction: column; justify-content: center;
             align-items: flex-start; gap: 4px;
         }
+        #menu-continue-btn[hidden] { display: none; }
         .menu-btn-label { display: block; color: #fff; font: 700 clamp(15px, 2vw, 19px) 'Space Grotesk', 'Segoe UI', sans-serif; }
         .menu-btn-meta  { display: block; color: #DCE6F0; font: 500 12px/1.45 'Space Grotesk', 'Segoe UI', sans-serif; }
         .menu-btn--play {
@@ -837,6 +838,10 @@
                     <h2 class="start-menu-subtitle">SAVAGE GOLF</h2>
                     <p class="start-menu-copy">Chip's invitation to the underground tour has arrived. Fight through outlaw courses, collect every Golden Cup, and defeat the champions standing between Chip and the final green.</p>
                     <div class="start-menu-actions" role="navigation" aria-label="Main menu">
+                        <button id="menu-continue-btn" class="menu-btn menu-btn--play" hidden>
+                            <span class="menu-btn-label">▶ Continue Tour</span>
+                            <span class="menu-btn-meta">Resume your saved campaign.</span>
+                        </button>
                         <button id="menu-play-btn" class="menu-btn menu-btn--play">
                             <span class="menu-btn-label">▶ Championship Tour</span>
                             <span class="menu-btn-meta">Tee off at Pine Valley and chase the final green.</span>
@@ -989,6 +994,7 @@
 
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
+    <script src="js/localSave.js?v=1.0.0"></script>
     <script src="js/firebase.js?v=1.0.0" type="module"></script>
     <script src="js/config.js?v=1.0.31"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
@@ -1002,17 +1008,17 @@
     <script src="js/level.js?v=1.0.28"></script>
     <script src="js/levelEditor.js?v=1.0.0"></script>
     <script src="js/player.js?v=1.0.31"></script>
-    <script src="js/enemy.js?v=1.0.31-boss1"></script>
+    <script src="js/enemy.js?v=1.0.32"></script>
     <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.31-boss1"></script>
+    <script src="js/ui.js?v=1.0.32"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.31-boss1"></script>
+    <script src="js/game.js?v=1.0.32"></script>
     <script src="js/purchaseManager.js?v=1.0.31"></script>
     <script src="js/skinManager.js?v=1.0.31"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.31" type="module"></script>
+    <script src="js/main.js?v=1.0.32" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1235,7 +1241,7 @@
             else lock();
         } catch (_) {}
     }
-    ['menu-play-btn', 'menu-survival-btn', 'rotate-play-btn', 'resume-btn'].forEach((id) => {
+    ['menu-play-btn', 'menu-continue-btn', 'menu-survival-btn', 'rotate-play-btn', 'resume-btn'].forEach((id) => {
         const btn = document.getElementById(id);
         if (btn) btn.addEventListener('click', requestMobileFullscreen, true);
     });
@@ -1372,6 +1378,21 @@
             const settingsOverlay= document.getElementById('menu-settings-overlay');
             const achievementsOverlay = document.getElementById('menu-achievements-overlay');
             const scoresBoardEl  = document.getElementById('menu-scores-board');
+            const continueBtn = document.getElementById('menu-continue-btn');
+            const refreshContinueButton = () => {
+                if (!continueBtn || !window.LocalSave || typeof LEVEL_CONFIGS === 'undefined') return;
+                const index = LocalSave.getContinueLevelIndex(LEVEL_CONFIGS);
+                if (!Number.isInteger(index)) {
+                    continueBtn.hidden = true;
+                    return;
+                }
+                const level = LEVEL_CONFIGS[index];
+                const label = continueBtn.querySelector('.menu-btn-label');
+                const meta = continueBtn.querySelector('.menu-btn-meta');
+                if (label) label.textContent = '▶ Continue Tour';
+                if (meta) meta.textContent = `Resume at Hole ${index + 1}${level && level.name ? ` · ${level.name}` : ''}.`;
+                continueBtn.hidden = false;
+            };
 
             const hideAll = () => {
                 if (startOverlay)  startOverlay.classList.add('hidden');
@@ -1387,23 +1408,32 @@
                 if (scoresOverlay) scoresOverlay.style.display = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'none';
                 if (achievementsOverlay) achievementsOverlay.style.display = 'none';
+                refreshContinueButton();
                 window._startMenuVisible = true;
             };
 
-            const startGame = () => {
+            const startCampaign = (levelIndex) => {
                 if (!window.gameReady || !window.game) {
-                    const btn = document.getElementById('menu-play-btn');
-                    if (btn) { btn.disabled = true; btn.textContent = '⏳ LOADING…'; }
                     window.addEventListener('gameReady', function once() {
                         window.removeEventListener('gameReady', once);
-                        if (btn) { btn.disabled = false; btn.innerHTML = '<span class="menu-btn-label">▶ Championship Tour</span>'; }
-                        startGame();
+                        startCampaign(levelIndex);
                     });
                     return;
                 }
                 hideAll();
                 try { window.game.audioManager && window.game.audioManager.playSound && window.game.audioManager.playSound('ui_confirm'); } catch(_){}
-                try { window.game.startGame(0); } catch(_){}
+                try { window.game.startGame(levelIndex); } catch(_){}
+            };
+
+            const startGame = () => {
+                startCampaign(0);
+            };
+
+            const continueGame = () => {
+                const index = window.LocalSave && typeof LEVEL_CONFIGS !== 'undefined'
+                    ? LocalSave.getContinueLevelIndex(LEVEL_CONFIGS)
+                    : null;
+                startCampaign(Number.isInteger(index) ? index : 0);
             };
 
             const startSurvival = () => {
@@ -1423,6 +1453,7 @@
             const settingsBack= document.getElementById('menu-settings-back');
             const storyEnabled = document.getElementById('menu-story-enabled');
             const storyStatus = document.getElementById('menu-story-status');
+            refreshContinueButton();
             if (storyEnabled && typeof UI !== 'undefined') {
                 storyEnabled.checked = UI.isStoryEnabled();
                 storyEnabled.addEventListener('change', () => {
@@ -1628,6 +1659,7 @@
             renderNeonAceCard();
 
             if (playBtn)     playBtn.addEventListener('click',     (e) => { e.preventDefault(); startGame(); });
+            if (continueBtn) continueBtn.addEventListener('click', (e) => { e.preventDefault(); continueGame(); });
             if (survivalBtn) survivalBtn.addEventListener('click', (e) => { e.preventDefault(); startSurvival(); });
 
             if (scoresBtn) {
@@ -1697,6 +1729,9 @@
                             if (type === 'music') { am._pendingMusicVol = v; am.setMusicVolume && am.setMusicVolume(v); }
                         }
                     } catch(_){}
+                    if (window.LocalSave) {
+                        LocalSave.updateSettings({ [type === 'sfx' ? 'sfxVolume' : 'musicVolume']: parseInt(slider.value, 10) });
+                    }
                 });
             });
 

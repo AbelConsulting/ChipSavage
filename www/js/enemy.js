@@ -15,7 +15,12 @@ const ENEMY_TYPE_CONFIG = {
     'SECOND_BASIC': { prefix: 'second', size: { width: 65, height: 65 }, fallback: 'BASIC' },
     'THIRD_BASIC': { prefix: 'third', size: { width: 65, height: 65 }, fallback: 'SECOND_BASIC' },
     'FOURTH_BASIC': { prefix: 'fourth', size: { width: 65, height: 65 }, fallback: 'THIRD_BASIC' },
-    'FIFTH_BASIC': { prefix: 'fifth', size: { width: 65, height: 65 }, fallback: 'FOURTH_BASIC' },
+    'FIFTH_BASIC': {
+        prefix: 'fifth',
+        size: { width: 65, height: 65 },
+        fallback: 'FOURTH_BASIC',
+        spriteScaleByAnimation: { idle: 1.25, walk: 1.18, attack: 1.12, hurt: 1.0 }
+    },
     'FLYING': { prefix: 'fly', size: { width: 40, height: 40 }, fallback: null },
     'BOSS': { prefix: 'boss', size: { width: 128, height: 128 }, fallback: 'BASIC', attackAnim: 'boss_attack1', bossName: 'THE GROUNDSKEEPER', bossTitle: 'Keeper of Pine Valley', ability: 'charge' },
     'BOSS2': { prefix: 'boss2', size: { width: 128, height: 128 }, fallback: 'BASIC', attackAnim: 'boss2_attack', bossName: 'THE BIG IRON', bossTitle: 'Marshal of Municipal Links', ability: 'groundSlam' },
@@ -2642,7 +2647,18 @@ class Enemy {
             if (this.enemyType === 'BOSS10') {
                 this.drawDivotKing(ctx);
             } else if (this.currentAnimation && this.currentAnimation.spriteSheet) {
-                this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
+                const config = ENEMY_TYPE_CONFIG[this.enemyType] || ENEMY_TYPE_CONFIG['BASIC'];
+                const scale = config.spriteScaleByAnimation?.[this.animationState] || 1;
+                const spriteWidth = this.width * scale;
+                const spriteHeight = this.height * scale;
+                this.currentAnimation.draw(
+                    ctx,
+                    this.x - (spriteWidth - this.width) / 2,
+                    this.y - (spriteHeight - this.height),
+                    spriteWidth,
+                    spriteHeight,
+                    !this.facingRight
+                );
             } else {
                 // Red box fallback when sprites aren't loaded yet
                 ctx.fillStyle = '#FF4444';

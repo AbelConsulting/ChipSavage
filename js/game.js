@@ -1630,8 +1630,19 @@ class Game {
                     this.gameStats.lifeSafeLevels = (this.gameStats.lifeSafeLevels || 0) + 1;
                 }
             } catch (e) { __err('game', e); }
-            
-            // No progress/continue system: always play straight through.
+
+            try {
+                const completedLevel = typeof LEVEL_CONFIGS !== 'undefined'
+                    ? LEVEL_CONFIGS[this.currentLevelIndex]
+                    : null;
+                if (window.LocalSave && completedLevel) {
+                    window.LocalSave.recordLevelCompletion(
+                        completedLevel.id || `level_${this.currentLevelIndex + 1}`,
+                        this.currentLevelIndex,
+                        LEVEL_CONFIGS
+                    );
+                }
+            } catch (e) { __err('game:localSave', e); }
 
             // Use a dt-driven timer so the transition waits with the game loop.
             // Final stage holds a touch longer so the "FINAL BOSS DOWN!"

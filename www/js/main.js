@@ -100,6 +100,7 @@ class GameApp {
                 const isOn = !!enabled;
                 try { window._vrControllersEnabled = isOn; } catch (e) { __err('main', e); }
                 try { localStorage.setItem('vrControllers', isOn ? '1' : '0'); } catch (e) { __err('main', e); }
+                if (window.LocalSave) LocalSave.updateSettings({ vrControllers: isOn });
                 if (isOn) prime('enable');
                 else this._clearGamepadKeys();
                 // Reset debug flag so we can see the state change in console
@@ -123,6 +124,7 @@ class GameApp {
                             console.log('[VR] Oculus/Quest controller connected – auto-enabling:', gp.id);
                             window._vrControllersEnabled = true;
                             try { localStorage.setItem('vrControllers', '1'); } catch (e) { __err('main', e); }
+                            if (window.LocalSave) LocalSave.updateSettings({ vrControllers: true });
                             this._disableTouchControlsForVr();
                         }
                     }
@@ -269,6 +271,7 @@ class GameApp {
                     console.log('[VR-XR] Controller found via WebXR – enabling VR mode, hand:', hand);
                     window._vrControllersEnabled = true;
                     try { localStorage.setItem('vrControllers', '1'); } catch (e) { __err('main', e); }
+                    if (window.LocalSave) LocalSave.updateSettings({ vrControllers: true });
                     this._disableTouchControlsForVr();
                 }
 
@@ -1138,6 +1141,7 @@ class GameApp {
                     try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('Mobile performance mode set to', mode, { MOBILE_FPS: Config.MOBILE_FPS, MOBILE_DPR_SCALE_REDUCTION: Config.MOBILE_DPR_SCALE_REDUCTION }); } catch (e) { __err('main', e); }
                     this._perfMode = mode;
                     try { localStorage.setItem('mobilePerfMode', mode); } catch (e) { __err('main', e); }
+                    if (window.LocalSave) LocalSave.updateSettings({ mobilePerfMode: mode });
                     return true;
                 } catch (e) { console.warn('setMobilePerformanceMode failed', e); return false; }
             };
@@ -1150,6 +1154,7 @@ class GameApp {
                 if (localStorage.getItem('mobilePerfModeVersion') !== '2') {
                     localStorage.removeItem('mobilePerfMode');
                     localStorage.setItem('mobilePerfModeVersion', '2');
+                    if (window.LocalSave) LocalSave.updateSettings({ mobilePerfMode: null });
                 }
                 const pm = localStorage.getItem('mobilePerfMode');
                 if (pm && typeof window.setMobilePerformanceMode === 'function') {
@@ -1214,6 +1219,7 @@ class GameApp {
                         if (sfxValSpan) sfxValSpan.textContent = val + '%';
                         am.setSoundVolume && am.setSoundVolume(val / 100);
                         localStorage.setItem('sfxVolume', val);
+                        if (window.LocalSave) LocalSave.updateSettings({ sfxVolume: val });
                     });
                 }
                 if (musicSlider) {
@@ -1224,6 +1230,7 @@ class GameApp {
                         // Also adjust ambient volume to match music volume
                         am.setAmbientVolume && am.setAmbientVolume(val / 100 * 0.20);
                         localStorage.setItem('musicVolume', val);
+                        if (window.LocalSave) LocalSave.updateSettings({ musicVolume: val });
                     });
                 }
             } catch (e) { console.warn('Volume slider wiring failed:', e); }
@@ -1334,6 +1341,7 @@ class GameApp {
                     Config.BACKGROUND_PARALLAX_MOBILE = v;
                     if (window.game && window.game.level) window.game.level.backgroundParallax = v;
                     if (persist) localStorage.setItem('mobileParallax', String(v));
+                    if (persist && window.LocalSave) LocalSave.updateSettings({ mobileParallax: v });
                     console.log('Mobile parallax set to', v);
                     return true;
                 } catch (e) { console.warn('setMobileParallax failed', e); return false; }

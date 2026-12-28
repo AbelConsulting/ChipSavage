@@ -30,6 +30,45 @@ function setup() {
     return context;
 }
 
+test('fifth enemy sprites render larger per animation without changing its hitbox', () => {
+    const context = setup();
+    vm.runInContext(`
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            spriteLoader.sprites['fifth_' + state] = { width: 512, height: 128 };
+        }
+        globalThis.fifth = new Enemy(100, 200, 'FIFTH_BASIC');
+        fifth.facingRight = true;
+        globalThis.drawCalls = [];
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            fifth.animations[state].draw = (...args) => drawCalls.push(args.slice(1));
+        }
+        globalThis.canvasContext = new Proxy({}, {
+            get: (target, key) => key in target ? target[key] : () => {},
+            set: () => true
+        });
+        for (const state of ['idle', 'walk', 'attack', 'hurt']) {
+            fifth.animationState = state;
+            fifth.currentAnimation = fifth.animations[state];
+            fifth.draw(canvasContext);
+        }
+    `, context);
+
+    const scales = [1.25, 1.18, 1.12, 1];
+    for (const [index, scale] of scales.entries()) {
+        const spriteSize = 65 * scale;
+        assert.deepEqual(JSON.parse(JSON.stringify(context.drawCalls[index])), [
+            100 - (spriteSize - 65) / 2,
+            200 - (spriteSize - 65),
+            spriteSize,
+            spriteSize,
+            false
+        ]);
+    }
+    assert.equal(context.fifth.width, 65);
+    assert.equal(context.fifth.height, 65);
+    assert.equal(context.fifth.y + context.fifth.height, 265);
+});
+
 test('Municipal boss uses Big Iron artwork and the ground-slam combat type', () => {
     const { boss, manager, stage, loader } = setup();
     assert.equal(stage.boss.spritePrefix, 'big_iron');

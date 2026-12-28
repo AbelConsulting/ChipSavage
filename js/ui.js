@@ -144,6 +144,10 @@ class UI {
     static setStoryEnabled(enabled) {
         try {
             localStorage.setItem('chipsavage.storyEnabled', enabled ? '1' : '0');
+            if (typeof window !== 'undefined' &&
+                window.LocalSave && typeof LocalSave.updateSettings === 'function') {
+                LocalSave.updateSettings({ storyEnabled: !!enabled });
+            }
             UI._storyEnabled = enabled;
             return true;
         } catch (error) {
