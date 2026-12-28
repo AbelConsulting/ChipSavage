@@ -7,7 +7,15 @@ const sharp = require('sharp');
 
 const root = path.resolve(__dirname, '..');
 const spriteRoot = path.join(root, 'assets', 'sprites', 'characters');
-const characters = { 'neon-ace': 'neon_ace', 'rose-goldentee': 'rose_goldentee' };
+const characters = {
+    'neon-ace': 'neon_ace',
+    'rose-goldentee': 'rose_goldentee',
+    'euro-golfer': 'euro_golfer',
+    'tokyo-tempo': 'tokyo_tempo',
+    'kingston-drive': 'kingston_drive',
+    'shanghai-swing': 'shanghai_swing',
+    'mumbai-maestro': 'mumbai_maestro'
+};
 const sheets = {
     idle: 4, walk: 4, jump: 4, climb: 4, swing: 4, kick: 4, hurt: 2, death: 4
 };
@@ -28,8 +36,10 @@ test('Premium character sheets contain transparent, visible frames for every act
                         if (data[i + 3] === 0) transparent++;
                         else {
                             visible++;
-                            assert.ok(!(data[i + 1] > 120 && data[i + 1] > data[i] * 1.35 &&
-                                data[i + 1] > data[i + 2] * 1.35), `${character} ${name} frame ${frame} has green-screen pixels`);
+                            if (character === 'neon-ace' || character === 'rose-goldentee') {
+                                assert.ok(!(data[i + 1] > 120 && data[i + 1] > data[i] * 1.35 &&
+                                    data[i + 1] > data[i + 2] * 1.35), `${character} ${name} frame ${frame} has green-screen pixels`);
+                            }
                         }
                     }
                 }
@@ -37,6 +47,17 @@ test('Premium character sheets contain transparent, visible frames for every act
             }
         }
     }
+});
+
+test('Kingston Drive retains the green fabric from its transparent source', async () => {
+    const { data } = await sharp(path.join(spriteRoot, 'kingston-drive', 'idle.png'))
+        .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let greenPixels = 0;
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] && data[i + 1] > 80 &&
+            data[i + 1] > data[i] * 1.35 && data[i + 1] > data[i + 2] * 1.35) greenPixels++;
+    }
+    assert.ok(greenPixels > 20, `green clothing should remain visible: ${greenPixels} pixels`);
 });
 
 test('Premium character animations follow player states without changing gameplay animation', () => {

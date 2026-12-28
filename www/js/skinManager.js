@@ -1,13 +1,17 @@
 const SkinManager = (() => {
     'use strict';
 
-    const VALID_SKIN_VARIANTS = Object.freeze(['sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'green-jacket']);
+    const VALID_SKIN_VARIANTS = Object.freeze(['sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'euro-golfer', 'tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro']);
     const STORAGE_KEY_ENABLED = 'chipsavage.useGoldSkin';
     const STORAGE_KEY_VARIANT = 'chipsavage.skinVariant';
     const listeners = new Set();
     let initialized = false;
     let enabled = readPreference(STORAGE_KEY_ENABLED) === '1';
     let variant = readPreference(STORAGE_KEY_VARIANT);
+    if (variant === 'green-jacket') {
+        variant = 'euro-golfer';
+        try { localStorage.setItem(STORAGE_KEY_VARIANT, variant); } catch (error) {}
+    }
     if (!VALID_SKIN_VARIANTS.includes(variant)) variant = VALID_SKIN_VARIANTS[0];
 
     function readPreference(key) {

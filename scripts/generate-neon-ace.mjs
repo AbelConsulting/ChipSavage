@@ -17,7 +17,7 @@ const bossPrefixes = {
     'scratch-king': 'scratch_king',
     'divot-king': 'divot_king'
 };
-if (!['neon-ace', 'rose-goldentee'].includes(character) && !Object.hasOwn(bossPrefixes, character)) {
+if (!['neon-ace', 'rose-goldentee', 'euro-golfer', 'tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro'].includes(character) && !Object.hasOwn(bossPrefixes, character)) {
     throw new Error(`Unknown character: ${character}`);
 }
 const directory = path.join(root, 'assets', 'sprites', 'characters', character);
@@ -43,17 +43,21 @@ for (const { source, rows } of sheets) {
     }
 
     for (const [row, name] of rows.entries()) {
-        const frames = name === 'hurt' && !isBoss ? [0, 2] : [0, 1, 2, 3];
+        const frames = name === 'hurt' && !isBoss
+            ? (character === 'euro-golfer' ? [0, 1] : [0, 2])
+            : [0, 1, 2, 3];
         const composites = [];
         for (const [index, column] of frames.entries()) {
             const { data, info } = await sharp(sourcePath)
                 .extract({ left: column * cellSize, top: row * cellSize, width: cellSize, height: cellSize })
                 .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 
-            for (let i = 0; i < data.length; i += 4) {
-                const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-                if (isBoss ? (g > 170 && r < 100 && b < 100) : (g > 80 && g > r * 1.35 && g > b * 1.35)) {
-                    data[i + 3] = 0;
+            if (!['tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro'].includes(character)) {
+                for (let i = 0; i < data.length; i += 4) {
+                    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+                    if (isBoss ? (g > 170 && r < 100 && b < 100) : (g > 80 && g > r * 1.35 && g > b * 1.35)) {
+                        data[i + 3] = 0;
+                    }
                 }
             }
 

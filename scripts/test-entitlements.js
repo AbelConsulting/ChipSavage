@@ -45,9 +45,25 @@ test('free and legacy founder saves do not unlock cosmetic skins', () => {
         assert.equal(manager.setSkinVariant('steel'), false);
         assert.equal(manager.setSkinVariant('neon-ace'), false);
         assert.equal(manager.setSkinVariant('rose-goldentee'), false);
-        assert.equal(manager.setSkinVariant('green-jacket'), false);
+        assert.equal(manager.setSkinVariant('euro-golfer'), false);
+        assert.equal(manager.setSkinVariant('tokyo-tempo'), false);
+        assert.equal(manager.setSkinVariant('kingston-drive'), false);
+        assert.equal(manager.setSkinVariant('shanghai-swing'), false);
+        assert.equal(manager.setSkinVariant('mumbai-maestro'), false);
         assert.equal(context.FounderManager, undefined);
     }
+});
+
+test('legacy Green Jacket selections migrate to Euro Golfer without losing equip state', () => {
+    const context = createContext({
+        'chipsavage.skinPackOwned': '1',
+        'chipsavage.useGoldSkin': '1',
+        'chipsavage.skinVariant': 'green-jacket'
+    });
+    loadScript(context, 'skinManager.js');
+    assert.equal(context.SkinManager.getSkinVariant(), 'euro-golfer');
+    assert.equal(context.SkinManager.isGoldSkinEnabled(), true);
+    assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'euro-golfer');
 });
 
 test('Skin Pack and Steam unlock skins and retain saved preferences', () => {
@@ -59,7 +75,7 @@ test('Skin Pack and Steam unlock skins and retain saved preferences', () => {
         }, platform);
         loadScript(context, 'skinManager.js');
         const manager = context.SkinManager;
-        assert.deepEqual(Array.from(manager.getUnlockedSkinVariants()), ['sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'green-jacket']);
+        assert.deepEqual(Array.from(manager.getUnlockedSkinVariants()), ['sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'euro-golfer', 'tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro']);
         assert.equal(manager.getSkinVariant(), 'steel');
         assert.equal(manager.isGoldSkinEnabled(), true);
         assert.equal(manager.isSkinUnlocked('gold'), false);
@@ -67,8 +83,20 @@ test('Skin Pack and Steam unlock skins and retain saved preferences', () => {
         assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'neon-ace');
         assert.equal(manager.setSkinVariant('rose-goldentee'), true);
         assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'rose-goldentee');
-        assert.equal(manager.setSkinVariant('green-jacket'), true);
-        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'green-jacket');
+        assert.equal(manager.setSkinVariant('euro-golfer'), true);
+        assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), 'euro-golfer');
+        for (const variant of ['tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro']) {
+            assert.equal(manager.setSkinVariant(variant), true);
+            assert.equal(context.localStorage.getItem('chipsavage.skinVariant'), variant);
+            const reloaded = createContext({
+                'chipsavage.skinPackOwned': '1',
+                'chipsavage.useGoldSkin': '1',
+                'chipsavage.skinVariant': context.localStorage.getItem('chipsavage.skinVariant')
+            });
+            loadScript(reloaded, 'skinManager.js');
+            assert.equal(reloaded.SkinManager.getSkinVariant(), variant);
+            assert.equal(reloaded.SkinManager.isGoldSkinEnabled(), true);
+        }
         manager.setGoldSkinEnabled(false);
         assert.equal(manager.isGoldSkinEnabled(), false);
     }
@@ -83,13 +111,13 @@ test('testing unlock makes every skin available without granting purchase owners
     assert.equal(context.PurchaseManager.hasSkinPack(), false);
     assert.equal(context.SkinManager.isTestUnlockEnabled(), true);
     assert.deepEqual(Array.from(context.SkinManager.getUnlockedSkinVariants()), [
-        'sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'green-jacket'
+        'sapphire', 'amethyst', 'steel', 'neon-ace', 'rose-goldentee', 'euro-golfer', 'tokyo-tempo', 'kingston-drive', 'shanghai-swing', 'mumbai-maestro'
     ]);
     assert.equal(context.SkinManager.setSkinVariant('neon-ace'), true);
     context.SkinManager.setGoldSkinEnabled(true);
     assert.equal(context.SkinManager.isGoldSkinEnabled(), true);
     assert.equal(context.localStorage.getItem('chipsavage.skinPackOwned'), null);
-    assert.equal(context.SkinManager.setSkinVariant('green-jacket'), true);
+    assert.equal(context.SkinManager.setSkinVariant('euro-golfer'), true);
     const reloaded = createContext({
         'chipsavage.useGoldSkin': context.localStorage.getItem('chipsavage.useGoldSkin'),
         'chipsavage.skinVariant': context.localStorage.getItem('chipsavage.skinVariant')
@@ -97,7 +125,7 @@ test('testing unlock makes every skin available without granting purchase owners
     reloaded.Config = { SKIN_PACK_TEST_UNLOCKED: true };
     loadScript(reloaded, 'skinManager.js');
     assert.equal(reloaded.SkinManager.isGoldSkinEnabled(), true);
-    assert.equal(reloaded.SkinManager.getSkinVariant(), 'green-jacket');
+    assert.equal(reloaded.SkinManager.getSkinVariant(), 'euro-golfer');
 });
 
 test('character selection can return to Chip Savage and persist the choice', () => {
@@ -105,7 +133,7 @@ test('character selection can return to Chip Savage and persist the choice', () 
     const start = html.indexOf("            const chipSavageToggle = document.getElementById('chip-savage-toggle');");
     const end = html.indexOf('            if (playBtn)', start);
     assert.ok(start !== -1 && end !== -1);
-    const ids = ['chip-savage-toggle', 'green-jacket-toggle', 'neon-ace-toggle', 'rose-goldentee-toggle',
+    const ids = ['chip-savage-toggle', 'euro-golfer-toggle', 'neon-ace-toggle', 'rose-goldentee-toggle', 'tokyo-tempo-toggle', 'kingston-drive-toggle', 'shanghai-swing-toggle', 'mumbai-maestro-toggle',
         'skin-pack-purchase', 'skin-pack-restore', 'neon-ace-status'];
 
     for (const unlocked of [false, true]) {
@@ -130,13 +158,18 @@ test('character selection can return to Chip Savage and persist the choice', () 
         assert.equal(chip.hidden, false);
         assert.equal(chip.attributes['aria-pressed'], 'true');
         assert.equal(elements['neon-ace-toggle'].hidden, !unlocked);
-        assert.equal(elements['green-jacket-toggle'].hidden, !unlocked);
+        assert.equal(elements['euro-golfer-toggle'].hidden, !unlocked);
+        assert.equal(elements['tokyo-tempo-toggle'].hidden, !unlocked);
+        assert.equal(elements['kingston-drive-toggle'].hidden, !unlocked);
+        assert.equal(elements['shanghai-swing-toggle'].hidden, !unlocked);
+        assert.equal(elements['mumbai-maestro-toggle'].hidden, !unlocked);
 
         if (unlocked) {
-            for (const id of ['green-jacket-toggle', 'neon-ace-toggle', 'rose-goldentee-toggle']) {
+            for (const id of ['euro-golfer-toggle', 'neon-ace-toggle', 'rose-goldentee-toggle', 'tokyo-tempo-toggle', 'kingston-drive-toggle', 'shanghai-swing-toggle', 'mumbai-maestro-toggle']) {
                 elements[id].click();
                 assert.equal(context.SkinManager.isGoldSkinEnabled(), true);
                 assert.equal(chip.attributes['aria-pressed'], 'false');
+                assert.equal(elements[id].attributes['aria-pressed'], 'true');
                 chip.click();
                 assert.equal(context.SkinManager.isGoldSkinEnabled(), false);
                 assert.equal(chip.attributes['aria-pressed'], 'true');

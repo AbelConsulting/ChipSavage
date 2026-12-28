@@ -2,18 +2,18 @@
  * goldenSkin.js — Procedural cosmetic skins for the Chip Savage.
  *
  * Generates cosmetic copies of Chip's existing sprite sheets at runtime.
- * Gradient palettes tint the whole sprite; Green Jacket recolors only clothing.
+ * Gradient palettes tint the whole sprite while preserving its silhouette.
  * Alpha is preserved so silhouettes and animation timing remain unchanged.
  *
  * Public API:
  *   GoldenSkin.getPalettes()                       → [{id,label,aura}, …]
  *   GoldenSkin.hasPalette(id)                      → boolean
  *   GoldenSkin.getAuraColor(id)                    → '#RRGGBB'
- *   GoldenSkin.getTintedFor(image, paletteId?, animationState?) → canvas | image
- *   GoldenSkin.drawAnimation(anim, ctx, x, y, w, h, flip, paletteId?, animationState?)
+ *   GoldenSkin.getTintedFor(image, paletteId?)                  → canvas | image
+ *   GoldenSkin.drawAnimation(anim, ctx, x, y, w, h, flip, paletteId?)
  *
- * Caching: each palette (and Green Jacket animation state) has a WeakMap keyed
- * by source image, so a sheet is processed only once per variant and state.
+ * Caching: each palette has a WeakMap keyed by source image, so a sheet is
+ * processed only once per variant.
  */
 
 const GoldenSkin = (() => {
@@ -104,57 +104,75 @@ const GoldenSkin = (() => {
                 { l: 1.00, r: 0xff, g: 0xf7, b: 0xdf }
             ]
         },
-        'green-jacket': {
-            id: 'green-jacket',
-            label: 'Green Jacket Chip',
-            aura: '#48A860'
+        'euro-golfer': {
+            id: 'euro-golfer',
+            label: 'Euro Golfer',
+            aura: '#FFD166',
+            stops: [
+                { l: 0.00, r: 0x06, g: 0x12, b: 0x2b },
+                { l: 0.08, r: 0x12, g: 0x2f, b: 0x65 },
+                { l: 0.20, r: 0x20, g: 0x56, b: 0xa2 },
+                { l: 0.40, r: 0xd7, g: 0x35, b: 0x4c },
+                { l: 0.65, r: 0xf3, g: 0xf6, b: 0xfa },
+                { l: 0.85, r: 0xff, g: 0xe0, b: 0x92 },
+                { l: 1.00, r: 0xff, g: 0xf8, b: 0xe4 }
+            ]
+        },
+        'tokyo-tempo': {
+            id: 'tokyo-tempo',
+            label: 'Tokyo Tempo',
+            aura: '#38D6D0',
+            stops: [
+                { l: 0.00, r: 0x07, g: 0x0d, b: 0x27 },
+                { l: 0.20, r: 0x1c, g: 0x31, b: 0x78 },
+                { l: 0.40, r: 0x25, g: 0xa2, b: 0xb0 },
+                { l: 0.65, r: 0xf1, g: 0x72, b: 0x80 },
+                { l: 1.00, r: 0xf3, g: 0xff, b: 0xff }
+            ]
+        },
+        'kingston-drive': {
+            id: 'kingston-drive',
+            label: 'Kingston Drive',
+            aura: '#F6C84C',
+            stops: [
+                { l: 0.00, r: 0x0d, g: 0x16, b: 0x15 },
+                { l: 0.20, r: 0x16, g: 0x4a, b: 0x30 },
+                { l: 0.40, r: 0x28, g: 0x83, b: 0x48 },
+                { l: 0.65, r: 0xe7, g: 0xb6, b: 0x35 },
+                { l: 1.00, r: 0xff, g: 0xf7, b: 0xdc }
+            ]
+        },
+        'shanghai-swing': {
+            id: 'shanghai-swing',
+            label: 'Shanghai Swing',
+            aura: '#FFB846',
+            stops: [
+                { l: 0.00, r: 0x1e, g: 0x13, b: 0x1c },
+                { l: 0.20, r: 0x77, g: 0x17, b: 0x26 },
+                { l: 0.40, r: 0xc3, g: 0x28, b: 0x32 },
+                { l: 0.65, r: 0xf2, g: 0xa2, b: 0x36 },
+                { l: 1.00, r: 0xff, g: 0xf8, b: 0xe9 }
+            ]
+        },
+        'mumbai-maestro': {
+            id: 'mumbai-maestro',
+            label: 'Mumbai Maestro',
+            aura: '#2DD4CD',
+            stops: [
+                { l: 0.00, r: 0x0b, g: 0x21, b: 0x2a },
+                { l: 0.20, r: 0x12, g: 0x69, b: 0x78 },
+                { l: 0.40, r: 0x1d, g: 0xb5, b: 0xb8 },
+                { l: 0.65, r: 0xf2, g: 0xa0, b: 0x39 },
+                { l: 1.00, r: 0xff, g: 0xf8, b: 0xe7 }
+            ]
         }
     });
 
-    // Sleeve areas are in source-sheet coordinates; skin outside them is untouched.
-    const JACKET_SLEEVES = {
-        idle: [[13, 23, 19, 28], [33, 24, 38, 33], [68, 23, 74, 28], [88, 24, 94, 33],
-            [131, 23, 137, 28], [151, 24, 157, 33], [195, 23, 201, 28], [215, 24, 221, 33]],
-        walk: [[17, 16, 21, 26], [79, 17, 83, 27], [147, 21, 157, 25], [208, 20, 216, 28]],
-        attack: [[14, 22, 18, 26], [29, 23, 35, 27], [91, 23, 96, 27],
-            [151, 22, 162, 25], [202, 22, 214, 25]],
-        golf_shot: [[16, 23, 21, 29], [27, 23, 31, 29], [75, 25, 81, 31],
-            [84, 19, 88, 28], [149, 10, 155, 16], [221, 10, 227, 16]],
-        jump: [[27, 19, 33, 23], [82, 45, 88, 51], [135, 37, 143, 42], [220, 14, 226, 20]],
-        climb: [[27, 19, 33, 23], [89, 17, 95, 22], [148, 10, 154, 16], [220, 14, 226, 20]],
-        kick: [[19, 20, 25, 24], [71, 25, 80, 29], [86, 23, 90, 28],
-            [132, 22, 141, 27], [208, 16, 215, 21]],
-        hurt: [[15, 20, 20, 27], [30, 21, 37, 25], [79, 20, 84, 27], [94, 21, 101, 25]]
-    };
-    const JACKET_BODIES = {
-        idle: [[16, 14, 37, 32], [71, 14, 93, 32], [134, 13, 157, 31], [198, 13, 221, 31]],
-        walk: [[20, 10, 37, 30], [82, 10, 99, 31], [146, 12, 163, 31], [210, 10, 227, 30]],
-        attack: [[16, 16, 36, 33], [74, 19, 97, 36], [137, 18, 153, 36], [190, 18, 207, 36]],
-        golf_shot: [[15, 13, 32, 31], [68, 12, 86, 30], [137, 11, 153, 30], [210, 11, 226, 30]],
-        jump: [[16, 17, 29, 32], [75, 35, 94, 49], [143, 29, 157, 48], [210, 14, 224, 31]],
-        climb: [[16, 16, 29, 33], [75, 16, 89, 34], [139, 13, 155, 30], [210, 14, 225, 32]],
-        kick: [[24, 16, 40, 33], [69, 15, 85, 32], [124, 15, 141, 29], [197, 12, 213, 30]],
-        hurt: [[17, 13, 40, 33], [81, 13, 104, 33]]
-    };
-    const JACKET_LAPELS = {
-        idle: [[25, 17], [80, 17], [143, 16], [206, 16]],
-        attack: [[22, 20], [84, 23]],
-        golf_shot: [[23, 16], [74, 17]],
-        kick: [[76, 19]]
-    };
-
-    function _insideAreas(x, y, areas) {
-        return (areas || []).some(([left, top, right, bottom]) =>
-            x >= left && x <= right && y >= top && y <= bottom);
-    }
-
     const DEFAULT_PALETTE = 'gold';
 
-    // Per-palette WeakMap caches: { gold: WeakMap, sapphire: WeakMap, … }.
+    // Per-palette WeakMap caches keyed by source image.
     const _caches = Object.create(null);
     for (const id of Object.keys(PALETTES)) _caches[id] = new WeakMap();
-    const _jacketCaches = Object.create(null);
-    for (const state of Object.keys(JACKET_SLEEVES)) _jacketCaches[state] = new WeakMap();
 
     function _interp(a, b, t) {
         return {
@@ -188,7 +206,7 @@ const GoldenSkin = (() => {
         return !!(img.width && img.height);
     }
 
-    function _buildCanvas(img, palette, animationState) {
+    function _buildCanvas(img, palette) {
         const w = img.naturalWidth || img.width;
         const h = img.naturalHeight || img.height;
         const canvas = document.createElement('canvas');
@@ -214,33 +232,7 @@ const GoldenSkin = (() => {
             if (a === 0) continue;
             const r = data[i], g = data[i + 1], b = data[i + 2];
             const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-            let c;
-            if (palette.id === 'green-jacket') {
-                const pixel = i / 4;
-                const x = pixel % w, y = Math.floor(pixel / w);
-                const fabric = _insideAreas(x, y, JACKET_BODIES[animationState]) &&
-                    ((g > r * 1.1 && g > b * 1.05) || (b > r * 1.15 && b > g * 1.05));
-                const skin = _insideAreas(x, y, JACKET_SLEEVES[animationState]) &&
-                    r > 65 && r > g * 1.2 && r > b * 1.3;
-                if (!fabric && !skin) continue;
-                const shade = Math.round(Math.max(18, Math.min(155, L * 210)));
-                c = { r: Math.round(shade * 0.35), g: shade, b: Math.round(shade * 0.48) };
-                if (fabric) {
-                    for (const [center, top] of JACKET_LAPELS[animationState] || []) {
-                        const dx = x - center, dy = y - top;
-                        if (dy >= 0 && dy <= 3 && Math.abs(dx) <= (dy < 2 ? 1 : 0)) {
-                            c = { r: 220, g: 225, b: 205 };
-                            break;
-                        }
-                        if ((dy === 7 || dy === 11) && dx === 0) {
-                            c = { r: 210, g: 174, b: 78 };
-                            break;
-                        }
-                    }
-                }
-            } else {
-                c = _lumToRgb(stops, L);
-            }
+            const c = _lumToRgb(stops, L);
             data[i]     = c.r;
             data[i + 1] = c.g;
             data[i + 2] = c.b;
@@ -254,15 +246,14 @@ const GoldenSkin = (() => {
      * 'gold'). Falls back to the source image if the input isn't ready or if
      * tinting throws.
      */
-    function getTintedFor(image, paletteId, animationState) {
+    function getTintedFor(image, paletteId) {
         if (!_isUsable(image)) return image || null;
         const palette = _resolvePalette(paletteId);
-        if (palette.id === 'green-jacket' && !JACKET_SLEEVES[animationState]) return image;
-        const cache = palette.id === 'green-jacket' ? _jacketCaches[animationState] : _caches[palette.id];
+        const cache = _caches[palette.id];
         let cached = cache.get(image);
         if (cached) return cached;
         try {
-            cached = _buildCanvas(image, palette, animationState);
+            cached = _buildCanvas(image, palette);
             cache.set(image, cached);
             return cached;
         } catch (e) {
@@ -277,10 +268,10 @@ const GoldenSkin = (() => {
      * restores the original. Safe if the animation has no spriteSheet or the
      * palette is unknown — falls back to a regular draw.
      */
-    function drawAnimation(anim, ctx, x, y, w, h, flip, paletteId, animationState) {
+    function drawAnimation(anim, ctx, x, y, w, h, flip, paletteId) {
         if (!anim || typeof anim.draw !== 'function') return;
         const original = anim.spriteSheet;
-        const tinted = original ? getTintedFor(original, paletteId, animationState) : null;
+        const tinted = original ? getTintedFor(original, paletteId) : null;
         if (!tinted || tinted === original) {
             anim.draw(ctx, x, y, w, h, flip);
             return;

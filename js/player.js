@@ -195,6 +195,11 @@ class Player {
 
         this.loadCharacterSprites('neon-ace', 'neon_ace');
         this.loadCharacterSprites('rose-goldentee', 'rose_goldentee');
+        this.loadCharacterSprites('euro-golfer', 'euro_golfer');
+        this.loadCharacterSprites('tokyo-tempo', 'tokyo_tempo');
+        this.loadCharacterSprites('kingston-drive', 'kingston_drive');
+        this.loadCharacterSprites('shanghai-swing', 'shanghai_swing');
+        this.loadCharacterSprites('mumbai-maestro', 'mumbai_maestro');
         this.currentAnimation = this.animations.idle;
 
         // If sprites aren't loaded yet, defer retry until spriteLoader finishes
@@ -1483,7 +1488,7 @@ class Player {
             const skinAuraColor = (skinEnabled && typeof GoldenSkin !== 'undefined' && typeof GoldenSkin.getAuraColor === 'function')
                 ? GoldenSkin.getAuraColor(skinVariant)
                 : '#4DA6FF';
-            if (skinEnabled && skinVariant !== 'green-jacket') {
+            if (skinEnabled) {
                 ctx.save();
                 ctx.shadowColor = skinAuraColor;
                 ctx.shadowBlur = 8 + Math.sin(Date.now() / 220) * 3;
@@ -1497,7 +1502,7 @@ class Player {
             } else if (skinEnabled &&
                 typeof GoldenSkin !== 'undefined' &&
                 typeof GoldenSkin.drawAnimation === 'function') {
-                GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant, this.animationState);
+                GoldenSkin.drawAnimation(this.currentAnimation, ctx, this.x, this.y, this.width, this.height, !this.facingRight, skinVariant);
             } else {
                 this.currentAnimation.draw(ctx, this.x, this.y, this.width, this.height, !this.facingRight);
             }

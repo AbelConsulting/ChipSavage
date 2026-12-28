@@ -8,7 +8,7 @@
  *   • Web: purchases are unsupported; saved skin entitlements can be read offline.
  *
  * What the purchase grants:
- *   • Unlocks Sapphire, Amethyst, Steel, Neon Ace, and Rose Goldentee (SkinManager.isSkinUnlocked).
+ *   • Unlocks the cosmetic variants listed by SkinManager.
  *
  * Entitlement is mirrored to localStorage so SkinManager can check ownership
  * without awaiting the plugin on every check. Purchases never affect gameplay.
@@ -19,7 +19,7 @@
  *
  *      PRIMARY REVENUE PRODUCT (main IAP — always active):
  *        Product ID: skin_pack      | Type: One-time (managed) | Price: $1.99
- *        Grants: Sapphire, Amethyst, Steel, Neon Ace, and Rose Goldentee.
+ *        Grants: all SkinManager cosmetic variants.
  *   3. npx cap sync android
  *   4. Upload a signed bundle to a Play Console internal testing track and add
  *      yourself as a license tester so the purchase flow works in test mode.
