@@ -2112,6 +2112,7 @@ class UI {
             const remaining = this._bossDefeatedUntil - Date.now();
             const fadeAlpha = remaining < 500 ? remaining / 500 : 1.0;
             const bossName = this._bossDefeatedName || 'COURSE CHAMPION';
+            const celebrationColor = this._bossDefeatedColor || '#FFD700';
 
             ctx.save();
             ctx.globalAlpha = fadeAlpha;
@@ -2121,7 +2122,7 @@ class UI {
             ctx.fillRect(0, this.height / 2 - 80, this.width, 160);
 
             // Gold border lines
-            ctx.strokeStyle = '#FFD700';
+            ctx.strokeStyle = celebrationColor;
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.moveTo(0, this.height / 2 - 80);
@@ -2152,9 +2153,9 @@ class UI {
             // Main text with glow
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.shadowColor = '#FFD700';
+            ctx.shadowColor = celebrationColor;
             ctx.shadowBlur = 20;
-            ctx.fillStyle = '#FFD700';
+            ctx.fillStyle = celebrationColor;
             const championBannerSize = Math.min(56, Math.max(30, this.width / 16));
             ctx.font = `bold ${championBannerSize}px Arial`;
             const celebration = this._bossDefeatedFinal ? 'THE TOUR IS FREE' : 'CHAMPION DEFEATED';
@@ -2169,12 +2170,16 @@ class UI {
                 ctx.fillStyle = '#FFE797';
                 ctx.font = `bold ${Math.min(18, Math.max(14, this.width / 45))}px Arial`;
                 ctx.fillText('The championship belongs to the players again.', this.width / 2, this.height / 2 + 55, this.width - 40);
+            } else if (!this._bossDefeatedFinal && this._bossDefeatedCourse) {
+                ctx.fillStyle = celebrationColor;
+                ctx.font = `bold ${Math.min(18, Math.max(14, this.width / 45))}px Arial`;
+                ctx.fillText(this._bossDefeatedCourse.toUpperCase() + ' CLEARED', this.width / 2, this.height / 2 + 55, this.width - 40);
             }
 
             // Pulsing glow on the text
             const pulse = 0.6 + Math.sin(Date.now() * 0.005) * 0.4;
             ctx.globalAlpha = fadeAlpha * pulse * 0.3;
-            ctx.fillStyle = '#FFD700';
+            ctx.fillStyle = celebrationColor;
             ctx.font = `bold ${championBannerSize + 4}px Arial`;
             ctx.fillText(celebration, this.width / 2, this.height / 2 - 20, this.width - 40);
 

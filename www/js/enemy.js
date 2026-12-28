@@ -144,6 +144,7 @@ class Enemy {
         this.bossSpecialCooldown = 0;   // Cooldown for special attack
         this.bossSpecialActive = false; // Currently performing special attack
         this.bossSpecialTimer = 0;      // Duration of current special
+        this._bossSpecialWindup = 0;
         this.bossChargeSpeed = 0;       // Speed during charge attack
         this.bossChargeDirX = 0;        // Direction of charge
         this.bossEntranceTimer = 0;     // Entrance animation countdown
@@ -563,16 +564,26 @@ class Enemy {
 
             // Special ability execution
             if (this.bossSpecialActive) {
-                this.bossSpecialTimer -= dt;
-                this._updateBossSpecial(dt, player, level);
-                if (this.bossSpecialTimer <= 0) {
-                    this.bossSpecialActive = false;
-                    this.bossSpecialCooldown = this.bossEnraged ? 3.0 : 5.0;
+                if (this._bossSpecialWindup > 0) {
+                    this.velocityX = 0;
+                    if (this.hitStunTimer <= 0 && !this.isGolfHit) {
+                        this._bossSpecialWindup = Math.max(0, this._bossSpecialWindup - dt);
+                        if (this._bossSpecialWindup === 0 && this.bossAbility === 'projectile') {
+                            this._fireProjectileSpread(player);
+                        }
+                    }
+                } else {
+                    this.bossSpecialTimer -= dt;
+                    this._updateBossSpecial(dt, player, level);
+                    if (this.bossSpecialTimer <= 0) {
+                        this.bossSpecialActive = false;
+                        this.bossSpecialCooldown = this.bossEnraged ? 3.0 : 5.0;
+                    }
                 }
             }
 
             // Trigger special ability when off cooldown and chasing
-            if (!this.bossSpecialActive && this.bossSpecialCooldown <= 0 && this.state === 'CHASE' && player) {
+            if (!this.bossSpecialActive && !this.isAttacking && this.bossSpecialCooldown <= 0 && this.state === 'CHASE' && player) {
                 this._startBossSpecial(player);
             }
         }
@@ -692,16 +703,20 @@ class Enemy {
             }
 
             // Execute state behavior
-            switch (this.state) {
-                case "PATROL":
-                    this.patrol(dt, level);
-                    break;
-                case "CHASE":
-                    this.chase(dt, player, level);
-                    break;
-                case "ATTACK":
-                    this.attack(dt, player);
-                    break;
+            if (this.isBossType() && this.bossSpecialActive && this._bossSpecialWindup > 0) {
+                this.velocityX = 0;
+            } else {
+                switch (this.state) {
+                    case "PATROL":
+                        this.patrol(dt, level);
+                        break;
+                    case "CHASE":
+                        this.chase(dt, player, level);
+                        break;
+                    case "ATTACK":
+                        this.attack(dt, player);
+                        break;
+                }
             }
 
             // FIFTH_BASIC: tick throw cooldown and keep preferred distance
@@ -1260,6 +1275,7 @@ class Enemy {
 
         const ecx = this.x + this.width / 2;
         const pcx = player.x + (player.width || 0) / 2;
+        this._bossSpecialWindup = 0;
 
         switch (this.bossAbility) {
             case 'charge':
@@ -1285,6 +1301,7 @@ class Enemy {
                 // BOSS3: Rapid 3-hit combo with short delays
                 this.bossSpecialActive = true;
                 this.bossSpecialTimer = 1.6;
+                this._bossSpecialWindup = 0.6;
                 this._bossRapidHits = 0;
                 this._bossRapidDelay = 0;
                 this.facingRight = ecx < pcx;
@@ -1295,7 +1312,8 @@ class Enemy {
                 // BOSS4: Fire a spread of 3 projectiles
                 this.bossSpecialActive = true;
                 this.bossSpecialTimer = 1.0;
-                this._fireProjectileSpread(player);
+                this._bossSpecialWindup = 0.6;
+                this.facingRight = ecx < pcx;
                 break;
 
             case 'teleport':
@@ -1318,6 +1336,7 @@ class Enemy {
                 // BOSS7: two quick crystal volleys with a wider spread than BOSS4.
                 this.bossSpecialActive = true;
                 this.bossSpecialTimer = 1.4;
+                this._bossSpecialWindup = 0.6;
                 this._bossBarrageShotsRemaining = 2;
                 this._bossBarrageShotDelay = 0;
                 this.facingRight = ecx < pcx;
@@ -2452,6 +2471,60 @@ class Enemy {
         }
     }
 
+    _bossTelegraph() {
+        if (!this.isBossType() || this.health <= 0 || !this.bossEntranceDone) return null;
+        const x = this.x + this.width / 2;
+        const y = this.y - 35;
+        if (this.enemyType === 'BOSS10') {
+            const labels = {
+                burrow_windup: 'BURROW!',
+                barrage_windup: 'INCOMING!',
+                sweep_windup: 'SWEEP!',
+                shockwave_windup: 'SHOCKWAVE!'
+            };
+            const label = labels[this.divotPhase];
+            return label ? { x, y, label } : null;
+        }
+        if (this.bossSpecialActive) {
+            if (this._bossSpecialWindup > 0) {
+                const labels = { rapidStrike: 'COMBO!', projectile: 'INCOMING!', crystalBarrage: 'BARRAGE!' };
+                const label = labels[this.bossAbility];
+                if (label) return { x, y, label };
+            }
+            if (this.bossAbility === 'charge' && this._bossChargeWindup > 0) {
+                return { x, y, label: this.bossChargeDirX > 0 ? 'CHARGE >>>' : '<<< CHARGE' };
+            }
+            if (this.bossAbility === 'groundSlam' && (this._bossSlamPhase === 'jump' || this._bossSlamPhase === 'fall')) {
+                return { x, y, label: 'SLAM! JUMP!' };
+            }
+            if (this.bossAbility === 'teleport' && this._bossTeleportPhase === 'wait') {
+                return { x: this._bossTeleportOldX + this.width / 2, y: this._bossTeleportOldY - 35, label: 'TELEPORT!' };
+            }
+        }
+        if (this.isAttacking && this.attackTimer > this.attackDuration - this.attackWindup) {
+            return { x, y, label: 'STRIKE!' };
+        }
+        return null;
+    }
+
+    drawBossTelegraph(ctx) {
+        const warning = this._bossTelegraph();
+        if (!warning) return;
+        ctx.save();
+        ctx.font = "bold 18px 'Space Grotesk', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const width = Math.max(100, ctx.measureText(warning.label).width + 24);
+        ctx.fillStyle = 'rgba(25, 16, 8, 0.9)';
+        ctx.fillRect(warning.x - width / 2, warning.y - 14, width, 28);
+        ctx.strokeStyle = '#ffb72e';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(warning.x - width / 2, warning.y - 14, width, 28);
+        ctx.fillStyle = '#fff4c9';
+        ctx.fillText(warning.label, warning.x, warning.y);
+        ctx.restore();
+    }
+
     draw(ctx, cameraX = 0, cameraY = 0) {
         ctx.save();
         ctx.translate(-cameraX, -cameraY);
@@ -2989,6 +3062,8 @@ class Enemy {
             }
             ctx.fillRect(this.x, barY, barWidth * healthPercent, barHeight);
         }
+
+        if (this.isBossType()) this.drawBossTelegraph(ctx);
 
         // Debug: draw collision boxes
         if (typeof Config !== 'undefined' && (Config.DEBUG || Config.SHOW_HITBOXES)) {

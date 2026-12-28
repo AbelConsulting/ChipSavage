@@ -160,6 +160,20 @@ test('final showdown and restored tour respect the story setting', () => {
     assert.ok(!drawing.text.includes('The championship belongs to the players again.'));
 });
 
+test('champion celebrations identify the cleared course', () => {
+    const { context } = setup();
+    const { ui, levels } = context;
+    ui._bossDefeatedUntil = Date.now() + 3000;
+    ui._bossDefeatedName = 'THE BIG IRON';
+    ui._bossDefeatedCourse = levels[3].name;
+    ui._bossDefeatedColor = '#FFBD62';
+    const drawing = canvas();
+    ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
+    assert.ok(drawing.text.includes('CHAMPION DEFEATED'));
+    assert.ok(drawing.text.includes('THE BIG IRON CONCEDES'));
+    assert.ok(drawing.text.includes(`${levels[3].name.toUpperCase()} CLEARED`));
+});
+
 test('course map waits for confirmation, animates, and loads the next stage once', () => {
     const { context } = setup();
     const { game, ui, levels } = context;

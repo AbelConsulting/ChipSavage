@@ -10,6 +10,19 @@
 
 try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('game.js loaded'); } catch (e) { __err('game', e); }
 
+const BOSS_CELEBRATION_COLORS = {
+    BOSS:   ['#F5D76E', '#87D46D', '#FFFFFF'],
+    BOSS2:  ['#FFBD62', '#DF7E50', '#FFFFFF'],
+    BOSS3:  ['#FFE876', '#9EE7FF', '#FFFFFF'],
+    BOSS4:  ['#E6B8FF', '#8ADFFF', '#FFFFFF'],
+    BOSS5:  ['#C6B4FF', '#80D9DC', '#FFFFFF'],
+    BOSS6:  ['#86EBB4', '#B4FFF0', '#FFFFFF'],
+    BOSS7:  ['#87F5E0', '#80C8FF', '#FFFFFF'],
+    BOSS8:  ['#FFD185', '#F69165', '#FFFFFF'],
+    BOSS9:  ['#FFACE1', '#A9B6FF', '#FFFFFF'],
+    BOSS10: ['#FFD700', '#FF4444', '#FFFFFF', '#FF8800', '#00FF88']
+};
+
 class Game {
     constructor(canvas, audioManager, isMobile = false) {
         this.canvas = canvas;
@@ -2067,7 +2080,7 @@ class Game {
                                 // Spawn explosion particles at boss position
                                 const bx = this.enemyManager.bossInstance ? this.enemyManager.bossInstance.x + 64 : this.player.x + 200;
                                 const by = this.enemyManager.bossInstance ? this.enemyManager.bossInstance.y + 64 : this.player.y;
-                                const defeatColors = ['#FFD700', '#FF4444', '#FFFFFF', '#FF8800', '#00FF88'];
+                                const defeatColors = BOSS_CELEBRATION_COLORS[defeatedBoss.enemyType] || BOSS_CELEBRATION_COLORS.BOSS;
                                 // Reduce explosion burst on mobile to avoid a sudden spike in draw calls
                                 const bossSparkCount = (this.isMobile && typeof Config !== 'undefined' && Config.MOBILE_MAX_PARTICLES === 0) ? 0
                                     : (this.isMobile ? 8 : 30);
@@ -2091,6 +2104,9 @@ class Game {
                                     this.ui._bossDefeatedUntil = Date.now() + 3000;
                                     this.ui._bossDefeatedName = (this.enemyManager.bossInstance && this.enemyManager.bossInstance.bossName) || 'BOSS';
                                     this.ui._bossDefeatedFinal = isFinalBoss;
+                                    this.ui._bossDefeatedColor = defeatColors[0];
+                                    this.ui._bossDefeatedCourse = (typeof LEVEL_CONFIGS !== 'undefined' && LEVEL_CONFIGS[this.currentLevelIndex])
+                                        ? LEVEL_CONFIGS[this.currentLevelIndex].name : '';
                                 }
 
                                 // Brief slowdown effect for dramatic impact

@@ -299,6 +299,93 @@ test('Big Iron slam hits on both sides and restores its normal attack without ch
     assert.equal(boss.attackDamage, damage);
 });
 
+test('rapid and projectile specials warn before they become dangerous', () => {
+    for (const [type, label] of [
+        ['BOSS3', 'COMBO!'],
+        ['BOSS4', 'INCOMING!'],
+        ['BOSS7', 'BARRAGE!'],
+        ['BOSS9', 'INCOMING!']
+    ]) {
+        const context = setup();
+        context.type = type;
+        vm.runInContext(`globalThis.champion = new EnemyManager().spawnBoss({ type, spawnX: 1000, spawnY: 542 });`, context);
+        const { champion } = context;
+        const player = {
+            x: 1300, y: 606, width: 64, height: 64,
+            getRect() { return { x: this.x, y: this.y, width: this.width, height: this.height }; }
+        };
+        const level = {
+            width: 4000, height: 720,
+            platforms: [{ x: 0, y: 670, width: 4000 }],
+            checkPlatformCollision(rect) {
+                return rect.y + rect.height >= 670
+                    ? { collided: true, landingY: 670 - rect.height }
+                    : { collided: false };
+            }
+        };
+        champion.bossEntranceDone = true;
+        champion.state = 'CHASE';
+        const damage = champion.attackDamage;
+        champion._startBossSpecial(player);
+        assert.equal(champion._bossTelegraph().label, label);
+        champion.hitStunTimer = 1;
+        champion.update(0.2, player, level);
+        assert.equal(champion._bossSpecialWindup, 0.6);
+        champion.hitStunTimer = 0;
+        champion.isGolfHit = true;
+        champion.skunkTimer = 1;
+        champion.update(0.2, player, level);
+        assert.equal(champion._bossSpecialWindup, 0.6);
+        assert.equal(champion.thrownProjectiles.length, 0);
+        champion.isGolfHit = false;
+        champion.update(0.3, player, level);
+        assert.equal(champion._bossTelegraph().label, label);
+        assert.equal(champion.isAttacking, false);
+        assert.equal(champion.thrownProjectiles.length, 0);
+        champion.update(0.31, player, level);
+        champion.update(0.02, player, level);
+        assert.equal(champion._bossSpecialWindup, 0);
+        assert.equal(champion.attackDamage, damage);
+        if (type === 'BOSS3') assert.ok(champion._bossRapidHits > 0);
+        else assert.ok(champion.thrownProjectiles.length > 0);
+    }
+});
+
+test('boss warnings describe existing charge, slam, teleport and final-boss tells', () => {
+    const context = setup();
+    const { boss } = context;
+    boss.bossEntranceDone = true;
+    boss.bossSpecialActive = true;
+    boss._bossSlamPhase = 'jump';
+    assert.equal(boss._bossTelegraph().label, 'SLAM! JUMP!');
+    boss.bossAbility = 'charge';
+    boss._bossChargeWindup = 0.4;
+    boss.bossChargeDirX = -1;
+    assert.equal(boss._bossTelegraph().label, '<<< CHARGE');
+    boss.bossAbility = 'teleport';
+    boss._bossTeleportPhase = 'wait';
+    boss._bossTeleportOldX = 0;
+    boss._bossTeleportOldY = 500;
+    assert.equal(boss._bossTelegraph().x, boss.width / 2);
+    assert.equal(boss._bossTelegraph().label, 'TELEPORT!');
+    boss.health = 0;
+    assert.equal(boss._bossTelegraph(), null);
+
+    vm.runInContext(`globalThis.king = new EnemyManager().spawnBoss({ type: 'BOSS10' });`, context);
+    context.king.bossEntranceDone = true;
+    for (const [phase, label] of [
+        ['burrow_windup', 'BURROW!'],
+        ['barrage_windup', 'INCOMING!'],
+        ['sweep_windup', 'SWEEP!'],
+        ['shockwave_windup', 'SHOCKWAVE!']
+    ]) {
+        context.king.divotPhase = phase;
+        assert.equal(context.king._bossTelegraph().label, label);
+    }
+    context.king.divotPhase = 'recovery';
+    assert.equal(context.king._bossTelegraph(), null);
+});
+
 test('champion sheets are preloaded, transparent, and packaged with four visible frames', async () => {
     const sharp = require('sharp');
     const { loader } = setup();
