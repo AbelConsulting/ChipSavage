@@ -134,6 +134,34 @@ test('victory narrative reflects optional cup sets and honors the story setting'
     assert.ok(!drawing.text.includes('Every Golden Cup is home. The tour belongs to the players again.'));
 });
 
+test('campaign ending resolves the story, shows credits, and advances in order', () => {
+    const { context } = setup();
+    const drawing = canvas();
+    context.ui.drawVictory(drawing.ctx, 100, {}, 'epilogue');
+    assert.ok(drawing.text.includes('THE TOUR IS OURS AGAIN'));
+    assert.ok(drawing.text.includes("The Divot King's rigged tour is over."));
+    assert.ok(drawing.text.includes('CHIP SAVAGE IS THE TOUR CHAMPION!'));
+    context.ui.drawVictory(drawing.ctx, 100, {}, 'credits');
+    assert.ok(drawing.text.includes('Created by Mephitideus Interactive'));
+    assert.ok(drawing.text.includes('THANK YOU FOR PLAYING'));
+
+    const { game } = context;
+    game.state = 'VICTORY';
+    game._victoryPage = 'epilogue';
+    game._victoryReturning = false;
+    game._victoryPromptOpen = false;
+    game.audioManager = { playSound() {} };
+    let finished = 0;
+    game._finishVictoryEnding = () => { finished++; };
+    game._advanceVictoryEnding();
+    assert.equal(game._victoryPage, 'scorecard');
+    game._advanceVictoryEnding();
+    assert.equal(game._victoryPage, 'credits');
+    assert.equal(finished, 0);
+    game._advanceVictoryEnding();
+    assert.equal(finished, 1);
+});
+
 test('final showdown and restored tour respect the story setting', () => {
     const { context } = setup();
     const { ui, levels, UIClass } = context;

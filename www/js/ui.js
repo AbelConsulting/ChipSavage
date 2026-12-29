@@ -1018,7 +1018,7 @@ class UI {
         ctx.restore();
     }
 
-    drawVictory(ctx, score, gameStats = {}) {
+    drawVictory(ctx, score, gameStats = {}, endingPage = 'scorecard') {
         const now = Date.now();
         const cx = this.width / 2;
 
@@ -1044,6 +1044,15 @@ class UI {
             ctx.fill();
         }
         ctx.restore();
+
+        if (endingPage === 'epilogue') {
+            this.drawVictoryEpilogue(ctx, cx, now);
+            return;
+        }
+        if (endingPage === 'credits') {
+            this.drawVictoryCredits(ctx, cx, now);
+            return;
+        }
 
         // ── Achievement calculations (same logic) ──
         const completionTime = gameStats.completionTime || 0;
@@ -1290,7 +1299,90 @@ class UI {
         ctx.font = "16px 'Press Start 2P', monospace";
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
-        ctx.fillText('PRESS ENTER FOR MAIN MENU', cx, boxY + boxH + 65);
+        ctx.fillText('PRESS ENTER / TAP TO VIEW CREDITS', cx, boxY + boxH + 65);
+        ctx.restore();
+    }
+
+    drawVictoryEpilogue(ctx, cx, now) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = "bold 58px 'Bangers', 'Arial Black', Impact, sans-serif";
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 20 + Math.sin(now / 250) * 8;
+        ctx.fillText('THE TOUR IS OURS AGAIN', cx, 145, this.width - 80);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 22px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('THE FINAL PUTT FALLS SHORT.', cx, 235);
+
+        ctx.font = "19px 'Space Grotesk', 'Segoe UI', sans-serif";
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        const storyLines = UI.isStoryEnabled()
+            ? [
+                "The Divot King's rigged tour is over.",
+                'Chip throws open the courses, and players reclaim their fairways.',
+                'The King lays down his crown. The game belongs to everyone again.'
+            ]
+            : [
+                'The final course is clear.',
+                'All 20 stages are complete. The tour belongs to its players again.'
+            ];
+        storyLines.forEach((line, index) => {
+            ctx.fillText(line, cx, 305 + index * 38, this.width - 100);
+        });
+
+        ctx.font = "bold 22px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowColor = 'rgba(255,215,0,0.8)';
+        ctx.shadowBlur = 12;
+        ctx.fillText('CHIP SAVAGE IS THE TOUR CHAMPION!', cx, 465);
+
+        this.drawEndingPrompt(ctx, cx, 'PRESS ENTER / TAP TO VIEW YOUR SCORECARD');
+        ctx.restore();
+    }
+
+    drawVictoryCredits(ctx, cx, now) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = "bold 62px 'Bangers', 'Arial Black', Impact, sans-serif";
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 18 + Math.sin(now / 250) * 8;
+        ctx.fillText('CHIP SAVAGE GOLF', cx, 155);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 24px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('A CAMPAIGN COMPLETED', cx, 235);
+
+        ctx.font = "20px 'Space Grotesk', 'Segoe UI', sans-serif";
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillText('Created by Mephitideus Interactive', cx, 320);
+        ctx.fillText('\u00A9 2026 Mephitideus Interactive', cx, 356);
+
+        ctx.font = "bold 26px 'Bangers', 'Arial Black', sans-serif";
+        ctx.fillStyle = '#FFD700';
+        ctx.fillText('THANK YOU FOR PLAYING', cx, 445);
+        ctx.font = "18px 'Space Grotesk', 'Segoe UI', sans-serif";
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fillText('The next round is yours.', cx, 485);
+
+        this.drawEndingPrompt(ctx, cx, 'PRESS ENTER / TAP TO RETURN TO THE CLUBHOUSE');
+        ctx.restore();
+    }
+
+    drawEndingPrompt(ctx, cx, text) {
+        const blink = Math.sin(Date.now() / 400) * 0.3 + 0.7;
+        ctx.save();
+        ctx.globalAlpha = blink;
+        ctx.font = "14px 'Press Start 2P', monospace";
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, cx, this.height - 44, this.width - 40);
         ctx.restore();
     }
 

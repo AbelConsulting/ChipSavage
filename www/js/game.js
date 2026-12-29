@@ -446,12 +446,7 @@ class Game {
                         return;
                     }
                     if (this.state === 'VICTORY') {
-                        // After campaign clear: gently fade out and
-                        // reload to the main menu rather than instantly
-                        // restarting a new run. Respects a brief lockout
-                        // so players can read the screen, and blocks
-                        // while the high-score prompt is open.
-                        this._returnToMenuAfterVictory();
+                        if (!event.repeat) this._advanceVictoryEnding();
                         return;
                     }
                     if (this.state === 'MENU') {
@@ -583,7 +578,7 @@ class Game {
                     return;
                 }
                 if (this.state === 'VICTORY') {
-                    this._returnToMenuAfterVictory();
+                    this._advanceVictoryEnding();
                     return;
                 }
                 if (this.state === 'MENU') {
@@ -675,7 +670,7 @@ class Game {
                     return;
                 }
                 if (this.state === 'VICTORY') {
-                    this._returnToMenuAfterVictory();
+                    this._advanceVictoryEnding();
                     return;
                 }
                 // Start / restart in non-playing states
@@ -760,8 +755,7 @@ class Game {
             // startGame() is ever invoked without a reload.
             this._victoryReturning = false;
             this._victoryPromptOpen = false;
-            this._victoryShownAt = 0;
-            this._victoryInputLockoutMs = 0;
+            this._victoryPage = 'epilogue';
             this._isFinalStageComplete = false;
             this._runStatsFinalized = false;
 
@@ -1762,67 +1756,83 @@ class Game {
                 }
             } catch (e) { console.warn('Achievement check (victory) failed', e); }
 
-            // High score flow at campaign completion.
-            // Brief lockout so players can read "MISSION ACCOMPLISHED!"
-            // before either the prompt or any input snaps them away.
-            this._victoryShownAt = Date.now();
-            this._victoryInputLockoutMs = 2200;
+            // Defer optional score prompts until after the ending pages.
+            this._victoryPage = 'epilogue';
             this._victoryPromptOpen = false;
             this._victoryReturning = false;
-            try {
-                if (window.Highscores && typeof Highscores.isHighScore === 'function') {
-                    Promise.resolve(Highscores.isHighScore(this.score)).then((isHigh) => {
-                        if (!isHigh) return;
-                        // Delay the prompt so the victory screen lands
-                        // first � modal-on-celebration is jarring.
-                        setTimeout(() => {
-                            // Bail if the player already started the
-                            // return-to-menu fade.
-                            if (this.state !== 'VICTORY' || this._victoryReturning) return;
-                            this._victoryPromptOpen = true;
-                            try {
-                                Highscores.promptForInitials(this.score, this.gameStats, (updated) => {
-                                try { this.dispatchScoreChange && this.dispatchScoreChange(); } catch (e) { __err('game', e); }
-                                // If a DOM target exists, show the scoreboard there
-                                try {
-                                    const target = document.getElementById('score-container') || document.getElementById('highscore-overlay');
-                                    if (target) {
-                                        target.innerHTML = '';
-                                        Promise.resolve(Highscores.renderScoreboard(target, true)).catch((e) => {
-                                            console.warn('Failed to render scoreboard (victory)', e);
-                                        });
-                                    } else {
-                                        if (typeof Config !== 'undefined' && Config.DEBUG) console.log('Highscores updated (victory)', updated);
-                                    }
-                                } catch (e) { console.warn('Failed to render scoreboard (victory)', e); }
-                                // High-score flow done � gently return
-                                // to the main menu via a full reload so
-                                // the next run starts on a clean slate.
-                                this._victoryPromptOpen = false;
-                                setTimeout(() => { this._returnToMenuAfterVictory(); }, 600);
-                            });
-                        } catch (e) {
-                            console.warn('Highscores prompt (victory) failed', e);
-                            this._victoryPromptOpen = false;
-                        }
-                        }, 1500);
-                    }).catch(() => { /* ignore highscores errors */ });
-                }
-            } catch (e) { /* ignore highscores errors */ }
         }
 
-        // Gently fade to black and reload the page so the player lands on a
-        // fresh main menu after victory. Idempotent + respects a brief
-        // lockout so victory inputs don't fire while reading the screen,
-        // and waits for any open high-score prompt to close first.
+        _advanceVictoryEnding() {
+            if (this.state !== 'VICTORY' || this._victoryReturning || this._victoryPromptOpen) return;
+            if (this._victoryPage === 'epilogue') {
+                this._victoryPage = 'scorecard';
+            } else if (this._victoryPage === 'scorecard') {
+                this._victoryPage = 'credits';
+            } else if (this._victoryPage === 'credits') {
+                this._finishVictoryEnding();
+                return;
+            } else {
+                this._victoryPage = 'epilogue';
+                return;
+            }
+            try { this.audioManager && this.audioManager.playSound && this.audioManager.playSound('ui_confirm'); } catch (e) { __err('game', e); }
+        }
+
+        _finishVictoryEnding() {
+            if (this.state !== 'VICTORY' || this._victoryReturning || this._victoryPromptOpen) return;
+            const highscores = window.Highscores;
+            if (!highscores || typeof highscores.isHighScore !== 'function' ||
+                typeof highscores.promptForInitials !== 'function') {
+                this._returnToMenuAfterVictory();
+                return;
+            }
+
+            this._victoryPromptOpen = true;
+            Promise.resolve().then(() => highscores.isHighScore(this.score)).then((isHigh) => {
+                if (this.state !== 'VICTORY' || this._victoryReturning) return;
+                if (!isHigh) {
+                    this._victoryPromptOpen = false;
+                    this._returnToMenuAfterVictory();
+                    return;
+                }
+                let completed = false;
+                const onDone = (updated) => {
+                    if (completed) return;
+                    completed = true;
+                    try { this.dispatchScoreChange && this.dispatchScoreChange(); } catch (e) { __err('game', e); }
+                    try {
+                        const target = document.getElementById('score-container') || document.getElementById('highscore-overlay');
+                        if (target) {
+                            target.innerHTML = '';
+                            Promise.resolve(highscores.renderScoreboard(target, true)).catch((e) => {
+                                console.warn('Failed to render scoreboard (victory)', e);
+                            });
+                        } else if (typeof Config !== 'undefined' && Config.DEBUG) {
+                            console.log('Highscores updated (victory)', updated);
+                        }
+                    } catch (e) { console.warn('Failed to render scoreboard (victory)', e); }
+                    this._victoryPromptOpen = false;
+                    setTimeout(() => { this._returnToMenuAfterVictory(); }, 600);
+                };
+                try {
+                    highscores.promptForInitials(this.score, this.gameStats, onDone);
+                } catch (e) {
+                    console.warn('Highscores prompt (victory) failed', e);
+                    this._victoryPromptOpen = false;
+                    this._returnToMenuAfterVictory();
+                }
+            }).catch((e) => {
+                console.warn('Highscore check (victory) failed', e);
+                this._victoryPromptOpen = false;
+                this._returnToMenuAfterVictory();
+            });
+        }
+
+        // Gently fade to black and reload the page after the ending and any
+        // high-score prompt are complete.
         _returnToMenuAfterVictory() {
             if (this.state !== 'VICTORY') return;
             if (this._victoryReturning) return;
-            // Lockout window so the celebration isn't skipped immediately.
-            if (this._victoryShownAt && this._victoryInputLockoutMs
-                && (Date.now() - this._victoryShownAt) < this._victoryInputLockoutMs) {
-                return;
-            }
             // Don't yank the screen out from under an open prompt.
             if (this._victoryPromptOpen) return;
             this._victoryReturning = true;
@@ -3971,7 +3981,7 @@ class Game {
             }
         } else if (this.state === "VICTORY") {
              if (this.ui && typeof this.ui.drawVictory === 'function') {
-                this.ui.drawVictory(this.ctx, this.score, this.gameStats);
+                this.ui.drawVictory(this.ctx, this.score, this.gameStats, this._victoryPage);
              }
         } else if (this.state === "MENU") {
             this.ui.drawMenu(this.ctx);
