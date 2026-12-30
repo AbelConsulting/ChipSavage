@@ -643,19 +643,19 @@
             background: rgba(255,200,0,0.9); border: 2px solid rgba(255,255,255,0.3); cursor: pointer;
         }
         .volume-value { color: rgba(255,255,255,0.6); font-size: 13px; min-width: 36px; }
-        .skin-pack-card {
+        .character-card {
             display: flex; flex-direction: column; gap: 10px; padding: 14px;
             border: 1px solid rgba(0,229,255,0.28); border-radius: 16px;
             background: radial-gradient(120% 140% at 0% 0%, rgba(0,196,255,0.12), transparent 62%), rgba(4,10,20,0.72);
         }
-        .skin-pack-card h3 { margin: 0; color: #E8FCFF; font: 700 18px 'Space Grotesk','Segoe UI',sans-serif; }
-        .skin-pack-card p { margin: 0; color: rgba(230,242,255,0.72); font: 500 13px/1.45 'Space Grotesk','Segoe UI',sans-serif; }
-        .skin-pack-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px; }
-        .skin-pack-actions .menu-btn {
+        .character-card h3 { margin: 0; color: #E8FCFF; font: 700 18px 'Space Grotesk','Segoe UI',sans-serif; }
+        .character-card p { margin: 0; color: rgba(230,242,255,0.72); font: 500 13px/1.45 'Space Grotesk','Segoe UI',sans-serif; }
+        .character-select-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px; }
+        .character-select-actions .menu-btn {
             display: flex; align-items: center; gap: 10px; min-width: 0;
             min-height: 64px; padding: 7px 10px; text-align: left; font-size: 13px;
         }
-        .skin-pack-actions .menu-btn[hidden] { display: none; }
+        .character-select-actions .menu-btn[hidden] { display: none; }
         .skin-character-preview {
             flex: 0 0 48px; width: 48px; height: 48px; border-radius: 11px;
             background-color: rgba(5,12,24,0.82); background-repeat: no-repeat;
@@ -663,15 +663,15 @@
             image-rendering: pixelated;
         }
         .skin-character-label { min-width: 0; }
-        .skin-pack-actions .skin-pack-primary {
+        .character-select-actions .character-select-primary {
             border-color: rgba(0,229,255,0.55);
             background: linear-gradient(135deg, rgba(0,196,255,0.24), rgba(71,38,172,0.44));
             box-shadow: 0 0 20px rgba(0,229,255,0.12);
         }
         @media (max-width: 380px) {
-            .skin-pack-actions { grid-template-columns: minmax(0, 1fr); }
+            .character-select-actions { grid-template-columns: minmax(0, 1fr); }
         }
-        #neon-ace-status { min-height: 1.4em; color: #A9EFFF; font-size: 12px; }
+        #character-selection-status { min-height: 1.4em; color: #A9EFFF; font-size: 12px; }
 
         /* ── Overlays ── */
         #error-overlay, #file-protocol-overlay {
@@ -923,46 +923,44 @@
                     <button id="menu-scores-btn" type="button" class="menu-btn menu-btn--leaderboard">
                         🏆 Leaderboard
                     </button>
-                    <section class="skin-pack-card" aria-labelledby="neon-ace-title">
-                        <h3 id="neon-ace-title">Characters</h3>
-                        <p>Choose a premium character. Cosmetic only; included in the Skin Pack.</p>
-                        <div class="skin-pack-actions">
-                            <button id="chip-savage-toggle" type="button" class="menu-btn skin-pack-primary">
+                    <section class="character-card" aria-labelledby="character-select-title">
+                        <h3 id="character-select-title">Characters</h3>
+                        <p>Choose a character. All characters and cosmetic looks are included with the game.</p>
+                        <div class="character-select-actions">
+                            <button id="chip-savage-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/chip_idle.png')"></span>
                                 <span class="skin-character-label">Equip Chip Savage</span>
                             </button>
-                            <button id="euro-golfer-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="euro-golfer-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/euro-golfer/idle.png')"></span>
                                 <span class="skin-character-label">Equip Euro Golfer</span>
                             </button>
-                            <button id="neon-ace-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="neon-ace-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/neon-ace/idle.png')"></span>
                                 <span class="skin-character-label">Equip Neon Ace</span>
                             </button>
-                            <button id="rose-goldentee-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="rose-goldentee-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/rose-goldentee/idle.png')"></span>
                                 <span class="skin-character-label">Equip Rose Goldentee</span>
                             </button>
-                            <button id="tokyo-tempo-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="tokyo-tempo-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/tokyo-tempo/idle.png')"></span>
                                 <span class="skin-character-label">Equip Tokyo Tempo</span>
                             </button>
-                            <button id="kingston-drive-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="kingston-drive-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/kingston-drive/idle.png')"></span>
                                 <span class="skin-character-label">Equip Kingston Drive</span>
                             </button>
-                            <button id="shanghai-swing-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="shanghai-swing-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/shanghai-swing/idle.png')"></span>
                                 <span class="skin-character-label">Equip Shanghai Swing</span>
                             </button>
-                            <button id="mumbai-maestro-toggle" type="button" class="menu-btn skin-pack-primary" hidden>
+                            <button id="mumbai-maestro-toggle" type="button" class="menu-btn character-select-primary">
                                 <span class="skin-character-preview" aria-hidden="true" style="background-image:url('assets/sprites/characters/mumbai-maestro/idle.png')"></span>
                                 <span class="skin-character-label">Equip Mumbai Maestro</span>
                             </button>
-                            <button id="skin-pack-purchase" type="button" class="menu-btn skin-pack-primary" hidden>Unlock Skin Pack</button>
-                            <button id="skin-pack-restore" type="button" class="menu-btn" hidden>Restore Purchase</button>
                         </div>
-                        <p id="neon-ace-status" role="status" aria-live="polite">Checking skin availability…</p>
+                        <p id="character-selection-status" role="status" aria-live="polite">All characters are available.</p>
                     </section>
                     <button id="menu-achievements-btn" class="menu-btn">🏅 View Achievements</button>
                     <button id="reset-tutorial-btn" class="menu-btn">💡 Replay Caddie Tips</button>
@@ -1049,11 +1047,10 @@
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
     <script src="js/localSave.js?v=1.0.0"></script>
-    <script src="js/firebase.js?v=1.0.0" type="module"></script>
     <script src="js/config.js?v=1.0.31"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
-    <script src="js/highscores.js?v=1.0.29" type="module"></script>
+    <script src="js/highscores.js?v=1.0.33" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
     <script src="js/spriteLoader.js?v=1.0.31"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
@@ -1062,17 +1059,16 @@
     <script src="js/level.js?v=1.0.28"></script>
     <script src="js/levelEditor.js?v=1.0.0"></script>
     <script src="js/player.js?v=1.0.31"></script>
-    <script src="js/enemy.js?v=1.0.32"></script>
+    <script src="js/enemy.js?v=1.0.33"></script>
     <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.32"></script>
+    <script src="js/ui.js?v=1.0.33"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.32"></script>
-    <script src="js/purchaseManager.js?v=1.0.31"></script>
-    <script src="js/skinManager.js?v=1.0.31"></script>
+    <script src="js/game.js?v=1.0.33"></script>
+    <script src="js/skinManager.js?v=1.0.33"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.32" type="module"></script>
+    <script src="js/main.js?v=1.0.33" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1535,190 +1531,84 @@
             const kingstonDriveToggle = document.getElementById('kingston-drive-toggle');
             const shanghaiSwingToggle = document.getElementById('shanghai-swing-toggle');
             const mumbaiMaestroToggle = document.getElementById('mumbai-maestro-toggle');
-            const skinPackPurchase = document.getElementById('skin-pack-purchase');
-            const skinPackRestore = document.getElementById('skin-pack-restore');
-            const neonAceStatus = document.getElementById('neon-ace-status');
-            let skinPackBusy = false;
-            let neonAceMessage = '';
+            const characterSelectionStatus = document.getElementById('character-selection-status');
+            let characterSelectionMessage = '';
 
-            const renderNeonAceCard = () => {
-                const purchases = window.PurchaseManager;
+            const characterToggles = [
+                [euroGolferToggle, 'euro-golfer', 'Euro Golfer'],
+                [neonAceToggle, 'neon-ace', 'Neon Ace'],
+                [roseGoldenteeToggle, 'rose-goldentee', 'Rose Goldentee'],
+                [tokyoTempoToggle, 'tokyo-tempo', 'Tokyo Tempo'],
+                [kingstonDriveToggle, 'kingston-drive', 'Kingston Drive'],
+                [shanghaiSwingToggle, 'shanghai-swing', 'Shanghai Swing'],
+                [mumbaiMaestroToggle, 'mumbai-maestro', 'Mumbai Maestro']
+            ];
+            const characterButtons = [chipSavageToggle, ...characterToggles.map(([button]) => button)];
+
+            const renderCharacterCard = () => {
                 const skins = window.SkinManager;
-                if (!neonAceStatus || !chipSavageToggle || !euroGolferToggle || !neonAceToggle || !roseGoldenteeToggle || !tokyoTempoToggle || !kingstonDriveToggle || !shanghaiSwingToggle || !mumbaiMaestroToggle || !skinPackPurchase || !skinPackRestore) return;
-                chipSavageToggle.disabled = !skins;
-                if (skins) {
-                    const chipEquipped = !skins.isGoldSkinEnabled();
-                    chipSavageToggle.querySelector('.skin-character-label').textContent = chipEquipped ? 'Chip Savage Equipped' : 'Equip Chip Savage';
-                    chipSavageToggle.setAttribute('aria-pressed', String(chipEquipped));
-                }
-                if (!purchases || !skins) {
-                    neonAceStatus.textContent = 'Skin services are unavailable right now.';
+                if (!characterSelectionStatus || characterButtons.some((button) => !button)) return;
+                if (!skins) {
+                    characterButtons.forEach((button) => { button.disabled = true; });
+                    characterSelectionStatus.textContent = 'Character selection is unavailable right now.';
                     return;
                 }
 
-                const owned = purchases.hasSkinPack();
-                const testingUnlock = skins.isTestUnlockEnabled();
-                const skinAccess = owned || testingUnlock;
-                const nativeStore = !!(window.Capacitor &&
-                    typeof window.Capacitor.isNativePlatform === 'function' &&
-                    window.Capacitor.isNativePlatform());
-                const euroGolferEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'euro-golfer';
-                euroGolferToggle.hidden = !skinAccess;
-                euroGolferToggle.disabled = skinPackBusy;
-                euroGolferToggle.querySelector('.skin-character-label').textContent = euroGolferEquipped ? 'Unequip Euro Golfer' : 'Equip Euro Golfer';
-                euroGolferToggle.setAttribute('aria-pressed', String(euroGolferEquipped));
-                const equipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'neon-ace';
-                neonAceToggle.hidden = !skinAccess;
-                neonAceToggle.disabled = skinPackBusy;
-                neonAceToggle.querySelector('.skin-character-label').textContent = equipped ? 'Unequip Neon Ace' : 'Equip Neon Ace';
-                neonAceToggle.setAttribute('aria-pressed', String(equipped));
-                const roseEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'rose-goldentee';
-                roseGoldenteeToggle.hidden = !skinAccess;
-                roseGoldenteeToggle.disabled = skinPackBusy;
-                roseGoldenteeToggle.querySelector('.skin-character-label').textContent = roseEquipped ? 'Unequip Rose Goldentee' : 'Equip Rose Goldentee';
-                roseGoldenteeToggle.setAttribute('aria-pressed', String(roseEquipped));
-                const tokyoEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'tokyo-tempo';
-                tokyoTempoToggle.hidden = !skinAccess;
-                tokyoTempoToggle.disabled = skinPackBusy;
-                tokyoTempoToggle.querySelector('.skin-character-label').textContent = tokyoEquipped ? 'Unequip Tokyo Tempo' : 'Equip Tokyo Tempo';
-                tokyoTempoToggle.setAttribute('aria-pressed', String(tokyoEquipped));
-                const kingstonEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'kingston-drive';
-                kingstonDriveToggle.hidden = !skinAccess;
-                kingstonDriveToggle.disabled = skinPackBusy;
-                kingstonDriveToggle.querySelector('.skin-character-label').textContent = kingstonEquipped ? 'Unequip Kingston Drive' : 'Equip Kingston Drive';
-                kingstonDriveToggle.setAttribute('aria-pressed', String(kingstonEquipped));
-                const shanghaiEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'shanghai-swing';
-                shanghaiSwingToggle.hidden = !skinAccess;
-                shanghaiSwingToggle.disabled = skinPackBusy;
-                shanghaiSwingToggle.querySelector('.skin-character-label').textContent = shanghaiEquipped ? 'Unequip Shanghai Swing' : 'Equip Shanghai Swing';
-                shanghaiSwingToggle.setAttribute('aria-pressed', String(shanghaiEquipped));
-                const mumbaiEquipped = skins.isGoldSkinEnabled() && skins.getSkinVariant() === 'mumbai-maestro';
-                mumbaiMaestroToggle.hidden = !skinAccess;
-                mumbaiMaestroToggle.disabled = skinPackBusy;
-                mumbaiMaestroToggle.querySelector('.skin-character-label').textContent = mumbaiEquipped ? 'Unequip Mumbai Maestro' : 'Equip Mumbai Maestro';
-                mumbaiMaestroToggle.setAttribute('aria-pressed', String(mumbaiEquipped));
-                skinPackPurchase.hidden = skinAccess || !nativeStore;
-                skinPackPurchase.disabled = skinPackBusy;
-                skinPackPurchase.textContent = 'Unlock Skin Pack · ' + purchases.getPriceString();
-                skinPackRestore.hidden = skinAccess || !nativeStore;
-                skinPackRestore.disabled = skinPackBusy;
-
-                neonAceStatus.textContent = neonAceMessage || (skinAccess
-                    ? (euroGolferEquipped ? 'Euro Golfer is equipped.' : equipped ? 'Neon Ace is equipped.' : roseEquipped ? 'Rose Goldentee is equipped.' : tokyoEquipped ? 'Tokyo Tempo is equipped.' : kingstonEquipped ? 'Kingston Drive is equipped.' : shanghaiEquipped ? 'Shanghai Swing is equipped.' : mumbaiEquipped ? 'Mumbai Maestro is equipped.' : testingUnlock ? 'Testing unlock active — all skins are available.' : 'Skin Pack owned — choose a character.')
-                    : nativeStore
-                        ? 'One-time purchase. Includes Neon Ace and the other premium looks.'
-                        : 'The Skin Pack is available in the Android app.');
+                const equippedVariant = skins.isGoldSkinEnabled() ? skins.getSkinVariant() : null;
+                chipSavageToggle.disabled = false;
+                chipSavageToggle.querySelector('.skin-character-label').textContent =
+                    equippedVariant === null ? 'Chip Savage Equipped' : 'Equip Chip Savage';
+                chipSavageToggle.setAttribute('aria-pressed', String(equippedVariant === null));
+                for (const [button, variant, label] of characterToggles) {
+                    const equipped = equippedVariant === variant;
+                    button.hidden = false;
+                    button.disabled = false;
+                    button.querySelector('.skin-character-label').textContent =
+                        equipped ? `Unequip ${label}` : `Equip ${label}`;
+                    button.setAttribute('aria-pressed', String(equipped));
+                }
+                const equippedName = characterToggles.find(([, variant]) => variant === equippedVariant);
+                characterSelectionStatus.textContent = characterSelectionMessage ||
+                    `${equippedName ? equippedName[2] : 'Chip Savage'} equipped.`;
             };
 
             const wireCharacterToggle = (button, variant, label) => {
                 if (!button) return;
                 button.addEventListener('click', () => {
                     const skins = window.SkinManager;
-                    if (!skins || !skins.isSkinUnlocked(variant)) {
-                        neonAceMessage = label + ' is locked. Unlock the Skin Pack to equip this character.';
+                    if (!skins) {
+                        characterSelectionMessage = 'Character selection is unavailable right now.';
                     } else if (skins.isGoldSkinEnabled() && skins.getSkinVariant() === variant) {
                         skins.setGoldSkinEnabled(false);
-                        neonAceMessage = label + ' unequipped.';
+                        characterSelectionMessage = label + ' unequipped.';
                     } else if (skins.setSkinVariant(variant)) {
                         skins.setGoldSkinEnabled(true);
-                        neonAceMessage = label + ' equipped.';
+                        characterSelectionMessage = label + ' equipped.';
                     } else {
-                        neonAceMessage = label + ' could not be equipped.';
+                        characterSelectionMessage = label + ' could not be equipped.';
                     }
-                    renderNeonAceCard();
+                    renderCharacterCard();
                 });
             };
             if (chipSavageToggle) {
                 chipSavageToggle.addEventListener('click', () => {
                     const skins = window.SkinManager;
                     if (!skins) {
-                        neonAceMessage = 'Character selection is unavailable right now.';
+                        characterSelectionMessage = 'Character selection is unavailable right now.';
                     } else {
                         skins.setGoldSkinEnabled(false);
-                        neonAceMessage = 'Chip Savage equipped.';
+                        characterSelectionMessage = 'Chip Savage equipped.';
                     }
-                    renderNeonAceCard();
+                    renderCharacterCard();
                 });
             }
-            wireCharacterToggle(euroGolferToggle, 'euro-golfer', 'Euro Golfer');
-            wireCharacterToggle(neonAceToggle, 'neon-ace', 'Neon Ace');
-            wireCharacterToggle(roseGoldenteeToggle, 'rose-goldentee', 'Rose Goldentee');
-            wireCharacterToggle(tokyoTempoToggle, 'tokyo-tempo', 'Tokyo Tempo');
-            wireCharacterToggle(kingstonDriveToggle, 'kingston-drive', 'Kingston Drive');
-            wireCharacterToggle(shanghaiSwingToggle, 'shanghai-swing', 'Shanghai Swing');
-            wireCharacterToggle(mumbaiMaestroToggle, 'mumbai-maestro', 'Mumbai Maestro');
-
-            if (skinPackPurchase) {
-                skinPackPurchase.addEventListener('click', async () => {
-                    const purchases = window.PurchaseManager;
-                    if (!purchases || typeof purchases.purchaseSkinPack !== 'function') {
-                        neonAceMessage = 'Purchases are unavailable right now.';
-                        renderNeonAceCard();
-                        return;
-                    }
-                    skinPackBusy = true;
-                    neonAceMessage = 'Connecting to Google Play…';
-                    renderNeonAceCard();
-                    try {
-                        const result = await purchases.purchaseSkinPack();
-                        if (!result.ok) {
-                            neonAceMessage = 'Purchase failed: ' + (result.reason || 'unknown error');
-                        } else if (purchases.hasSkinPack()) {
-                            neonAceMessage = 'Skin Pack unlocked. Choose a character.';
-                        } else {
-                            neonAceMessage = 'Purchase submitted. Waiting for Google Play confirmation.';
-                        }
-                    } catch (error) {
-                        neonAceMessage = 'Purchase failed: ' + (error && error.message ? error.message : String(error));
-                    } finally {
-                        skinPackBusy = false;
-                        renderNeonAceCard();
-                    }
-                });
-            }
-
-            if (skinPackRestore) {
-                skinPackRestore.addEventListener('click', async () => {
-                    const purchases = window.PurchaseManager;
-                    if (!purchases || typeof purchases.restorePurchases !== 'function') {
-                        neonAceMessage = 'Purchase restoration is unavailable right now.';
-                        renderNeonAceCard();
-                        return;
-                    }
-                    skinPackBusy = true;
-                    neonAceMessage = 'Checking previous purchases…';
-                    renderNeonAceCard();
-                    try {
-                        const result = await purchases.restorePurchases();
-                        if (!result.ok) {
-                            neonAceMessage = 'Restore failed: ' + (result.reason || 'unknown error');
-                        } else if (purchases.hasSkinPack()) {
-                            neonAceMessage = 'Skin Pack restored. Choose a character.';
-                        } else {
-                            neonAceMessage = 'No Skin Pack purchase was found to restore.';
-                        }
-                    } catch (error) {
-                        neonAceMessage = 'Restore failed: ' + (error && error.message ? error.message : String(error));
-                    } finally {
-                        skinPackBusy = false;
-                        renderNeonAceCard();
-                    }
-                });
-            }
-
-            if (window.PurchaseManager && typeof PurchaseManager.onChange === 'function') {
-                PurchaseManager.onChange((owned) => {
-                    if (owned) neonAceMessage = 'Skin Pack unlocked. Choose a character.';
-                    renderNeonAceCard();
-                });
-                if (typeof PurchaseManager.onReady === 'function') {
-                    PurchaseManager.onReady(renderNeonAceCard);
-                }
+            for (const [button, variant, label] of characterToggles) {
+                wireCharacterToggle(button, variant, label);
             }
             if (window.SkinManager && typeof SkinManager.onChange === 'function') {
-                SkinManager.onChange(renderNeonAceCard);
+                SkinManager.onChange(renderCharacterCard);
             }
-            renderNeonAceCard();
+            renderCharacterCard();
 
             if (playBtn)     playBtn.addEventListener('click',     (e) => { e.preventDefault(); startGame(); });
             if (continueBtn) continueBtn.addEventListener('click', (e) => { e.preventDefault(); continueGame(); });

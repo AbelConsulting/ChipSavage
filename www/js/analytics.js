@@ -197,49 +197,6 @@ const Analytics = (() => {
         });
     }
 
-    // ── Purchase / IAP ─────────────────────────────────────────
-    // Fires when an entitlement flips ON (purchase, restore, remote-restore).
-    function trackPurchase(data = {}) {
-        push('purchase', {
-            product_id: data.product || data.productId || 'unknown',
-            source: data.source || 'unknown', // purchase | restore | init-owned | remote-restore
-            price: data.price || '',
-            currency: data.currency || ''
-        });
-    }
-    // Fires when the purchase modal is opened.
-    function trackPurchaseStart(data = {}) {
-        push('purchase_start', {
-            product_id: data.product || data.productId || 'unknown',
-            placement: data.placement || ''
-        });
-    }
-    // Fires when an IAP modal/CTA surface becomes visible to the user.
-    // Top of the IAP funnel — pairs with `purchase_start` (button click) and
-    // `purchase` (entitlement granted).
-    function trackPurchaseModalOpen(data = {}) {
-        push('purchase_modal_open', {
-            product_id: data.product || data.productId || 'unknown',
-            placement: data.placement || '',
-            trigger: data.trigger || ''
-        });
-    }
-    // Fires when the user dismisses an IAP modal without buying.
-    function trackPurchaseModalDismissed(data = {}) {
-        push('purchase_modal_dismissed', {
-            product_id: data.product || data.productId || 'unknown',
-            placement: data.placement || '',
-            reason: data.reason || 'user_skip'
-        });
-    }
-    // Fires when the order() call fails or is cancelled by the user.
-    function trackPurchaseFailed(data = {}) {
-        push('purchase_failed', {
-            product_id: data.product || data.productId || 'unknown',
-            reason: data.reason || 'unknown'
-        });
-    }
-
     // ── Boss / combat ───────────────────────────────────────────
 
     function trackBossEncounter(data = {}) {
@@ -401,11 +358,6 @@ const Analytics = (() => {
         trackPlayerDeath,
         trackAchievement,
         trackScoreSubmit,
-        trackPurchase,
-        trackPurchaseStart,
-        trackPurchaseModalOpen,
-        trackPurchaseModalDismissed,
-        trackPurchaseFailed,
         trackBossEncounter,
         trackBossDefeat,
         trackItemPickup,

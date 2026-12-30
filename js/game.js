@@ -2126,6 +2126,7 @@ class Game {
                                     this.ui._bossDefeatedName = (this.enemyManager.bossInstance && this.enemyManager.bossInstance.bossName) || 'BOSS';
                                     this.ui._bossDefeatedFinal = isFinalBoss;
                                     this.ui._bossDefeatedColor = defeatColors[0];
+                                    this.ui._bossDefeatedLine = this.level.bossConfig.defeatLine || null;
                                     this.ui._bossDefeatedCourse = (typeof LEVEL_CONFIGS !== 'undefined' && LEVEL_CONFIGS[this.currentLevelIndex])
                                         ? LEVEL_CONFIGS[this.currentLevelIndex].name : '';
                                 }

@@ -13,14 +13,11 @@ const Config = {
     // If your host sets aggressive caching for /assets (e.g. Netlify immutable),
     // bump this string whenever sprite/audio assets change so clients fetch
     // updated files without manual cache clearing.
-    ASSET_VERSION: '1.0.32',
+    ASSET_VERSION: '1.0.33',
 
     // Debugging / diagnostics
     // When true, enables verbose console logs and cache-busting helpers.
     DEBUG: false,
-
-    // Temporary testing override: make the Skin Pack available without purchase.
-    SKIN_PACK_TEST_UNLOCKED: true,
 
     // When true, draws collision hitboxes (useful for gameplay tuning)
     SHOW_HITBOXES: false,

@@ -5,7 +5,6 @@ const SkinManager = (() => {
     const STORAGE_KEY_ENABLED = 'chipsavage.useGoldSkin';
     const STORAGE_KEY_VARIANT = 'chipsavage.skinVariant';
     const listeners = new Set();
-    let initialized = false;
     let enabled = readPreference(STORAGE_KEY_ENABLED) === '1';
     let variant = readPreference(STORAGE_KEY_VARIANT);
     if (variant === 'green-jacket') {
@@ -25,24 +24,8 @@ const SkinManager = (() => {
         }
     }
 
-    function initialize() {
-        if (initialized) return;
-        initialized = true;
-        if (window.PurchaseManager && typeof PurchaseManager.onChange === 'function') {
-            PurchaseManager.onChange(notify);
-        }
-    }
-
     function hasAnyUnlockedSkin() {
-        if (isTestUnlockEnabled()) return true;
-        if (window.PurchaseManager && typeof PurchaseManager.hasSkinPack === 'function') {
-            return PurchaseManager.hasSkinPack();
-        }
-        return window.PLATFORM === 'steam' || readPreference('chipsavage.skinPackOwned') === '1';
-    }
-
-    function isTestUnlockEnabled() {
-        return typeof Config !== 'undefined' && Config.SKIN_PACK_TEST_UNLOCKED === true;
+        return true;
     }
 
     function isSkinUnlocked(id) {
@@ -84,9 +67,9 @@ const SkinManager = (() => {
     }
 
     return {
-        initialize, onChange, isGoldSkinEnabled, setGoldSkinEnabled,
+        onChange, isGoldSkinEnabled, setGoldSkinEnabled,
         getSkinVariant, getSkinVariants, setSkinVariant, isSkinUnlocked,
-        hasAnyUnlockedSkin, getUnlockedSkinVariants, isTestUnlockEnabled
+        hasAnyUnlockedSkin, getUnlockedSkinVariants
     };
 })();
 

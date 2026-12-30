@@ -55,6 +55,7 @@ test('campaign story is configured for each course and champion', () => {
         const playoff = context.levels[i + 1];
         assert.equal(course.storyIntro.length, 2, course.name);
         assert.ok(playoff.boss.taunt, playoff.name);
+        assert.ok(playoff.boss.defeatLine, playoff.name);
     }
 });
 
@@ -175,10 +176,12 @@ test('final showdown and restored tour respect the story setting', () => {
     ui._bossDefeatedUntil = Date.now() + 3000;
     ui._bossDefeatedName = 'THE DIVOT KING';
     ui._bossDefeatedFinal = true;
+    ui._bossDefeatedLine = boss.defeatLine;
     drawing = canvas();
     ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
     assert.ok(drawing.text.includes('THE TOUR IS FREE'));
     assert.ok(drawing.text.includes('The championship belongs to the players again.'));
+    assert.ok(drawing.text.includes(`"${boss.defeatLine}"`));
     UIClass.setStoryEnabled(false);
     ui.showBossWarning('THE DIVOT KING', '', boss.taunt, boss.reply);
     drawing = canvas();
@@ -186,20 +189,27 @@ test('final showdown and restored tour respect the story setting', () => {
     assert.ok(drawing.text.includes('FINAL SHOWDOWN'));
     assert.ok(!drawing.text.includes(`CHIP: "${boss.reply}"`));
     assert.ok(!drawing.text.includes('The championship belongs to the players again.'));
+    assert.ok(!drawing.text.includes(`"${boss.defeatLine}"`));
 });
 
 test('champion celebrations identify the cleared course', () => {
     const { context } = setup();
-    const { ui, levels } = context;
+    const { ui, levels, UIClass } = context;
     ui._bossDefeatedUntil = Date.now() + 3000;
     ui._bossDefeatedName = 'THE BIG IRON';
     ui._bossDefeatedCourse = levels[3].name;
+    ui._bossDefeatedLine = levels[3].boss.defeatLine;
     ui._bossDefeatedColor = '#FFBD62';
-    const drawing = canvas();
+    let drawing = canvas();
     ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
     assert.ok(drawing.text.includes('CHAMPION DEFEATED'));
     assert.ok(drawing.text.includes('THE BIG IRON CONCEDES'));
     assert.ok(drawing.text.includes(`${levels[3].name.toUpperCase()} CLEARED`));
+    assert.ok(drawing.text.includes(`"${levels[3].boss.defeatLine}"`));
+    UIClass.setStoryEnabled(false);
+    drawing = canvas();
+    ui.drawHUD(drawing.ctx, { health: 100, maxHealth: 100 }, 0, 0, 0);
+    assert.ok(!drawing.text.includes(`"${levels[3].boss.defeatLine}"`));
 });
 
 test('course map waits for confirmation, animates, and loads the next stage once', () => {

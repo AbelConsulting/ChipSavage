@@ -1178,9 +1178,6 @@ class GameApp {
                 if (typeof window.gameReady === 'undefined') window.gameReady = true;
             } catch (e) { __err('main', e); }
 
-            try { if (window.PurchaseManager && typeof PurchaseManager.initialize === 'function') PurchaseManager.initialize(); } catch (e) { __err('main', e); }
-            try { if (window.SkinManager && typeof SkinManager.initialize === 'function') SkinManager.initialize(); } catch (e) { __err('main', e); }
-
             // Load extra SFX after the game is live to smooth startup.
             this.loadDeferredAudio();
 

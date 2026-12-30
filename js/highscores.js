@@ -8,18 +8,6 @@
 // High-score manager. The leaderboard is stored on this device only (localStorage);
 // Play Games / Steam submissions remain best-effort platform extras.
 
-import { getEntitlements as fetchAPIEntitlements, setEntitlement as pushAPIEntitlement } from './firebase.js';
-
-// Bridge the entitlement helpers to the global scope so classic-script
-// modules (PurchaseManager) can use them without bundling. PurchaseManager
-// loads after this module.
-try {
-    window.ChipSavageEntitlementsAPI = {
-        getEntitlements: fetchAPIEntitlements,
-        setEntitlement: pushAPIEntitlement,
-    };
-} catch (_) {}
-
 (function(window){
   const ACHIEVEMENTS_KEY = 'chipsavage_achievements_v1';
   const MAX_SCORES = 10; // The number of scores to show on the leaderboard.

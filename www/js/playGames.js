@@ -31,20 +31,13 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
   // ── Leaderboard ID ──
   const LEADERBOARD_ID = 'CgkI5NbknI4GEAIQAQ';
 
-  // ── Cached identity (populated by signIn / isAuthenticated) ──
-  let _playerId = '';
+  // ── Cached display name (populated by signIn / isAuthenticated) ──
   let _playerDisplayName = '';
 
   function cachePlayerIdentity(result) {
     try {
-      if (result && result.isAuthenticated && typeof result.playerId === 'string' && result.playerId) {
-        _playerId = result.playerId;
+      if (result && result.isAuthenticated) {
         _playerDisplayName = (typeof result.displayName === 'string') ? result.displayName : '';
-        try {
-          window.dispatchEvent(new CustomEvent('chipsavage-pgs-signed-in', {
-            detail: { playerId: _playerId, displayName: _playerDisplayName }
-          }));
-        } catch (_) {}
       }
     } catch (_) {}
   }
@@ -286,8 +279,6 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
     unlockAchievement,
     syncAchievements,
     showAchievements,
-    /** Cached Play Games player ID (empty until signIn() resolves). */
-    getPlayerId: () => _playerId,
     /** Cached Play Games display name (empty until signIn() resolves). */
     getDisplayName: () => _playerDisplayName,
     ACHIEVEMENT_MAP,

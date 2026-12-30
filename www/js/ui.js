@@ -2209,22 +2209,24 @@ class UI {
             const fadeAlpha = remaining < 500 ? remaining / 500 : 1.0;
             const bossName = this._bossDefeatedName || 'COURSE CHAMPION';
             const celebrationColor = this._bossDefeatedColor || '#FFD700';
+            const showDefeatLine = !!this._bossDefeatedLine && UI.isStoryEnabled();
+            const bannerHalfHeight = showDefeatLine ? 100 : 80;
 
             ctx.save();
             ctx.globalAlpha = fadeAlpha;
 
             // Dimmed background strip
             ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-            ctx.fillRect(0, this.height / 2 - 80, this.width, 160);
+            ctx.fillRect(0, this.height / 2 - bannerHalfHeight, this.width, bannerHalfHeight * 2);
 
             // Gold border lines
             ctx.strokeStyle = celebrationColor;
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.moveTo(0, this.height / 2 - 80);
-            ctx.lineTo(this.width, this.height / 2 - 80);
-            ctx.moveTo(0, this.height / 2 + 80);
-            ctx.lineTo(this.width, this.height / 2 + 80);
+            ctx.moveTo(0, this.height / 2 - bannerHalfHeight);
+            ctx.lineTo(this.width, this.height / 2 - bannerHalfHeight);
+            ctx.moveTo(0, this.height / 2 + bannerHalfHeight);
+            ctx.lineTo(this.width, this.height / 2 + bannerHalfHeight);
             ctx.stroke();
 
             if (this._bossDefeatedFinal) {
@@ -2270,6 +2272,11 @@ class UI {
                 ctx.fillStyle = celebrationColor;
                 ctx.font = `bold ${Math.min(18, Math.max(14, this.width / 45))}px Arial`;
                 ctx.fillText(this._bossDefeatedCourse.toUpperCase() + ' CLEARED', this.width / 2, this.height / 2 + 55, this.width - 40);
+            }
+            if (showDefeatLine) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = `italic ${Math.min(16, Math.max(12, this.width / 55))}px Arial`;
+                ctx.fillText('"' + this._bossDefeatedLine + '"', this.width / 2, this.height / 2 + 78, this.width - 48);
             }
 
             // Pulsing glow on the text

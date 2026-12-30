@@ -10,5 +10,3 @@
 export async function checkHealth() { return false; }
 export async function submitScore(n,s,a,m) { return false; }
 export async function getHighScores(count, period) { return []; }
-export async function getEntitlements(playerId) { return null; }
-export async function setEntitlement(playerId, sku, opts) { return false; }
