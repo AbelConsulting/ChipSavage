@@ -135,6 +135,27 @@ test('victory narrative reflects optional cup sets and honors the story setting'
     assert.ok(!drawing.text.includes('Every Golden Cup is home. The tour belongs to the players again.'));
 });
 
+test('victory scorecard reserves tour records and ranks for full tours', () => {
+    const { context } = setup();
+    const stats = { completionTime: 120, damageTaken: 0, levelsCompleted: 1 };
+    let drawing = canvas();
+    context.ui.drawVictory(drawing.ctx, 100, stats);
+    assert.ok(drawing.text.includes('Run Time: 2:00'));
+    for (const text of ['🥷 FLAWLESS VICTORY', '⚡ SPEEDRUN MASTER', '⭐ NEW BEST TIME! ⭐', 'S']) {
+        assert.ok(!drawing.text.includes(text), text);
+    }
+    assert.ok(!drawing.text.includes('A legendary scorecard. Welcome to the Hall of Fame!'));
+
+    drawing = canvas();
+    context.ui.drawVictory(drawing.ctx, 100, { ...stats, gameCompleted: true, newFastestCompletion: true });
+    for (const text of ['Completion Time: 2:00', '🥷 FLAWLESS VICTORY', '⚡ SPEEDRUN MASTER', '⭐ NEW BEST TIME! ⭐', 'S']) {
+        assert.ok(drawing.text.includes(text), text);
+    }
+    drawing = canvas();
+    context.ui.drawVictory(drawing.ctx, 100, { ...stats, gameCompleted: true, newFastestCompletion: false });
+    assert.ok(!drawing.text.includes('⭐ NEW BEST TIME! ⭐'));
+});
+
 test('campaign ending resolves the story, shows credits, and advances in order', () => {
     const { context } = setup();
     const drawing = canvas();

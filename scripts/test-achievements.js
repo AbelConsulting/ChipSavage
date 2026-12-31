@@ -32,17 +32,18 @@ function setup(values = {}) {
 }
 
 test('a victorious round records lifetime totals once and unlocks cross-run achievements', () => {
-    const { game, storage, events, achievements } = setup({
+    const { context, game, storage, events, achievements } = setup({
         chipsavage_totalEnemiesDefeated: '999',
         chipsavage_totalBossesDefeated: '19',
         chipsavage_totalPlayTime: '3500'
     });
+    context.LEVEL_CONFIGS = [{}];
     Object.assign(game, {
         state: 'PLAYING',
         score: 100,
         enemyManager: { enemiesDefeated: 2, _exploderChainKills: 1 },
         player: { comboCount: 0 },
-        gameStats: { startTime: Date.now() / 1000 - 120, bossesDefeated: 1, damageTaken: 1 },
+        gameStats: { startTime: Date.now() / 1000 - 120, bossesDefeated: 1, damageTaken: 1, fullTourEligible: true, levelsCompleted: 1 },
         dispatchGameStateChange() {},
         audioManager: { stopMusic() {}, playSound() {} }
     });
@@ -57,6 +58,57 @@ test('a victorious round records lifetime totals once and unlocks cross-run achi
     game._finalizeRunStats();
     assert.equal(storage.get('chipsavage_totalEnemiesDefeated'), '1001');
     assert.equal(storage.get('chipsavage_totalBossesDefeated'), '20');
+});
+
+test('only an uninterrupted full tour earns completion records and achievements', async () => {
+    for (const [start, holes, eligible] of [
+        [0, [0, 1, 2], true],
+        [2, [2], false],
+        [1, [1, 2], false],
+        [0, [0, 2], false]
+    ]) {
+        const { context, game, storage, achievements } = setup({ fastestCompletion: '500' });
+        context.LEVEL_CONFIGS = [{ id: 'one' }, { id: 'two' }, { id: 'three' }];
+        Object.assign(game, {
+            state: 'MENU', height: 720,
+            player: { health: 100, height: 40, comboCount: 0 },
+            enemyManager: { enemiesDefeated: 0 },
+            audioManager: { stopMusic() {}, playSound() {} },
+            dispatchGameStateChange() {}, _clearAllInput() {},
+            loadLevel(index) { this.currentLevelIndex = index; },
+            stopMenuMusic() {}, async ensureLevelMusic() {}, centerCameraOnPlayer() {}
+        });
+        await game.startGame(start);
+        game.gameStats.startTime = Date.now() / 1000 - 120;
+        for (const index of holes) {
+            game.currentLevelIndex = index;
+            game.state = 'PLAYING';
+            game.completeLevel();
+        }
+        game.victory();
+        assert.equal(game.gameStats.gameCompleted, eligible, `${start}: ${holes}`);
+        assert.equal(game.gameStats.newFastestCompletion, eligible);
+        assert.equal(storage.get('fastestCompletion') === '500', !eligible);
+        for (const id of ['world_saver', 'flawless_run', 'speed_demon', 'speed_god']) {
+            assert.equal(!!achievements()[id]?.unlocked, eligible, `${start}: ${holes}: ${id}`);
+        }
+        assert.equal(achievements().perfect_level.unlocked, true);
+    }
+});
+
+test('a slower full tour does not claim a new best time', async () => {
+    const { context, game, storage } = setup({ fastestCompletion: '60' });
+    context.LEVEL_CONFIGS = [{}];
+    Object.assign(game, {
+        state: 'PLAYING', score: 0,
+        enemyManager: { enemiesDefeated: 0 }, player: { comboCount: 0 },
+        gameStats: { startTime: Date.now() / 1000 - 120, fullTourEligible: true, levelsCompleted: 1, newFastestCompletion: false },
+        dispatchGameStateChange() {}, audioManager: { stopMusic() {}, playSound() {} }
+    });
+    game.victory();
+    assert.equal(game.gameStats.gameCompleted, true);
+    assert.equal(game.gameStats.newFastestCompletion, false);
+    assert.equal(storage.get('fastestCompletion'), '60');
 });
 
 test('melee defeats count only lethal kicks and airborne attacks', () => {

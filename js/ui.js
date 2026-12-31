@@ -1056,12 +1056,13 @@ class UI {
 
         // ── Achievement calculations (same logic) ──
         const completionTime = gameStats.completionTime || 0;
+        const fullTour = gameStats.gameCompleted === true;
         const damageTaken = gameStats.damageTaken || 0;
         const perfectLevels = gameStats.perfectLevels || 0;
         const achievements = [];
-        if (damageTaken === 0) achievements.push({ text: '\uD83E\uDD77 FLAWLESS VICTORY', color: '#00FFFF' });
-        if (completionTime > 0 && completionTime <= 600) achievements.push({ text: '\u26A1 SPEEDRUN MASTER', color: '#FFD700' });
-        else if (completionTime > 0 && completionTime <= 900) achievements.push({ text: '\uD83D\uDCA8 SPEED DEMON', color: '#FF9500' });
+        if (fullTour && damageTaken === 0) achievements.push({ text: '\uD83E\uDD77 FLAWLESS VICTORY', color: '#00FFFF' });
+        if (fullTour && completionTime > 0 && completionTime <= 600) achievements.push({ text: '\u26A1 SPEEDRUN MASTER', color: '#FFD700' });
+        else if (fullTour && completionTime > 0 && completionTime <= 900) achievements.push({ text: '\uD83D\uDCA8 SPEED DEMON', color: '#FF9500' });
         if ((gameStats.idolSetsCompleted || 0) >= 10) achievements.push({ text: '\uD83D\uDC51 MASTER COLLECTOR', color: '#FFD700' });
         if (perfectLevels >= 5) achievements.push({ text: '\uD83D\uDEE1\uFE0F UNTOUCHABLE', color: '#00FF00' });
 
@@ -1091,7 +1092,7 @@ class UI {
         ctx.shadowColor = 'rgba(255, 120, 0, 0.85)';
         ctx.shadowBlur = 10;
         ctx.letterSpacing = '0.03em';
-        ctx.fillText("Congratulations \u2014 you defeated them all, Chip Savage!", cx, titleY + 42);
+        ctx.fillText(fullTour ? "Congratulations \u2014 you defeated them all, Chip Savage!" : 'Final hole conquered, Chip Savage!', cx, titleY + 42);
         ctx.font = "16px 'Space Grotesk', 'Segoe UI', sans-serif";
         ctx.fillStyle = 'rgba(255, 215, 0, 0.85)';
         ctx.shadowColor = 'rgba(255, 215, 0, 0.55)';
@@ -1157,20 +1158,21 @@ class UI {
             ctx.font = "bold 26px 'Bangers', 'Arial Black', sans-serif";
             ctx.fillStyle = '#FFFFFF';
             ctx.textAlign = 'center';
-            ctx.fillText(`Completion Time: ${timeText}`, cx - 50, nextY);
+            ctx.fillText(`${fullTour ? 'Completion Time' : 'Run Time'}: ${timeText}`, fullTour ? cx - 50 : cx, nextY);
             // Rank badge
-            ctx.font = "bold 42px 'Bangers', 'Arial Black', sans-serif";
-            ctx.fillStyle = rankColor;
-            ctx.shadowColor = rankColor;
-            ctx.shadowBlur = 16;
-            ctx.fillText(rank, cx + 110, nextY);
+            if (fullTour) {
+                ctx.font = "bold 42px 'Bangers', 'Arial Black', sans-serif";
+                ctx.fillStyle = rankColor;
+                ctx.shadowColor = rankColor;
+                ctx.shadowBlur = 16;
+                ctx.fillText(rank, cx + 110, nextY);
+            }
             ctx.restore();
             nextY += 14;
 
             // NEW RECORD
             try {
-                const prevBest = parseFloat(localStorage.getItem('fastestCompletion')) || Infinity;
-                if (completionTime < prevBest || (prevBest === Infinity && completionTime > 0)) {
+                if (fullTour && gameStats.newFastestCompletion) {
                     const pulse = Math.sin(now / 150) * 0.18 + 1;
                     ctx.save();
                     ctx.translate(cx, nextY + 18);
@@ -1278,9 +1280,9 @@ class UI {
 
         // ── Flavor text ──
         let flavorText = 'Chip owns the underground tour.';
-        if (damageTaken === 0 && completionTime <= 900) flavorText = 'A legendary scorecard. Welcome to the Hall of Fame!';
-        else if (damageTaken === 0) flavorText = 'Bogey-free and battle-tested. A perfect card!';
-        else if (completionTime <= 600) flavorText = 'Incredible pace. A true speed golf champion!';
+        if (fullTour && damageTaken === 0 && completionTime > 0 && completionTime <= 900) flavorText = 'A legendary scorecard. Welcome to the Hall of Fame!';
+        else if (fullTour && damageTaken === 0) flavorText = 'Bogey-free and battle-tested. A perfect card!';
+        else if (fullTour && completionTime > 0 && completionTime <= 600) flavorText = 'Incredible pace. A true speed golf champion!';
         else if ((gameStats.idolSetsCompleted || 0) >= 10) flavorText = 'Every Golden Cup claimed. The Grand Slam is complete!';
 
         ctx.save();

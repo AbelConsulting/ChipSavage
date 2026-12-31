@@ -808,8 +808,10 @@ class Game {
                 idolSetsCompleted: 0,
                 totalIdolsCollected: parseInt(localStorage.getItem('totalIdolsCollected') || '0'),
                 gameCompleted: false,
+                fullTourEligible: this.gameMode === 'arcade' && levelIndex === 0,
                 completionTime: 0,
                 fastestCompletion: parseFloat(localStorage.getItem('fastestCompletion')) || Infinity,
+                newFastestCompletion: false,
                 // Combat tracking
                 bossesDefeated: 0,
                 kicksUsed: 0,
@@ -1615,6 +1617,9 @@ class Game {
 
             // Track level completion and perfect runs
             try {
+                if (this.gameStats.fullTourEligible && this.currentLevelIndex !== this.gameStats.levelsCompleted) {
+                    this.gameStats.fullTourEligible = false;
+                }
                 this.gameStats.levelsCompleted++;
                 if (this.gameStats.levelDamageTaken === 0) {
                     this.gameStats.perfectLevels++;
@@ -1695,14 +1700,17 @@ class Game {
 
             // Mark completion for achievements
             try {
-                this.gameStats.gameCompleted = true;
+                this.gameStats.gameCompleted = this.gameStats.fullTourEligible === true
+                    && typeof LEVEL_CONFIGS !== 'undefined'
+                    && this.gameStats.levelsCompleted === LEVEL_CONFIGS.length;
                 this.gameStats.completionTime = (Date.now() / 1000) - this.gameStats.startTime;
                 // Update fastest time
                 try {
                     const savedFastest = parseFloat(localStorage.getItem('fastestCompletion')) || Infinity;
-                    if (this.gameStats.completionTime < savedFastest) {
+                    if (this.gameStats.gameCompleted && this.gameStats.completionTime > 0 && this.gameStats.completionTime < savedFastest) {
                         localStorage.setItem('fastestCompletion', this.gameStats.completionTime);
                         this.gameStats.fastestCompletion = this.gameStats.completionTime;
+                        this.gameStats.newFastestCompletion = true;
                     } else {
                         this.gameStats.fastestCompletion = savedFastest;
                     }
