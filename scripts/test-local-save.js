@@ -93,6 +93,65 @@ test('unlocked holes follow the saved next level and remain available after comp
     assert.equal(reopened.save.getContinueLevelIndex(levels), null);
 });
 
+test('replaying a hole preserves the saved next hole after courses are reordered', () => {
+    const { save, storage } = load();
+    const levels = ['pine', 'desert', 'summit', 'coast'].map(id => ({ id }));
+    save.recordLevelCompletion('pine', 0, levels);
+    const reordered = [levels[0], levels[2], levels[1], levels[3]];
+
+    assert.equal(save.getContinueLevelIndex(reordered), 2);
+    assert.equal(save.recordLevelCompletion('pine', 0, reordered), true);
+    const reopened = load(Object.fromEntries(storage));
+    assert.equal(reopened.save.load().campaign.unlockedLevelId, 'desert');
+    assert.equal(reopened.save.getContinueLevelIndex(reordered), 2);
+});
+
+test('replaying a completed hole beyond the reordered checkpoint does not skip it', () => {
+    const { save } = load();
+    const levels = ['pine', 'desert', 'summit', 'coast'].map(id => ({ id }));
+    save.recordLevelCompletion('pine', 0, levels);
+    save.recordLevelCompletion('desert', 1, levels);
+    const reordered = [levels[0], levels[2], levels[1], levels[3]];
+
+    assert.equal(save.getContinueLevelIndex(reordered), 1);
+    save.recordLevelCompletion('desert', 2, reordered);
+    assert.equal(save.getContinueLevelIndex(reordered), 1);
+    assert.equal(save.load().campaign.complete, false);
+    save.recordLevelCompletion('summit', 1, reordered);
+    assert.equal(save.getContinueLevelIndex(reordered), 3);
+    assert.equal(save.load().campaign.unlockedLevelId, 'coast');
+});
+
+test('a saved next hole moved to the first position remains the continue target', () => {
+    const { save } = load();
+    const levels = [{ id: 'pine' }, { id: 'desert' }, { id: 'summit' }];
+    save.recordLevelCompletion('pine', 0, levels);
+    const reordered = [levels[1], levels[0], levels[2]];
+
+    assert.equal(save.getContinueLevelIndex(reordered), 0);
+    save.recordLevelCompletion('pine', 1, reordered);
+    assert.equal(save.getContinueLevelIndex(reordered), 0);
+});
+
+test('a removed saved hole falls back to the saved index on replay', () => {
+    const saved = JSON.stringify({
+        version: 1,
+        campaign: {
+            completedLevelIds: ['pine'],
+            unlockedLevelIndex: 2,
+            unlockedLevelId: 'removed',
+            complete: false
+        }
+    });
+    const { save, storage } = load({ [KEY]: saved });
+    const levels = ['pine', 'desert', 'summit', 'coast'].map(id => ({ id }));
+
+    assert.equal(save.recordLevelCompletion('pine', 0, levels), true);
+    const reopened = load(Object.fromEntries(storage));
+    assert.equal(reopened.save.getContinueLevelIndex(levels), 2);
+    assert.equal(reopened.save.load().campaign.unlockedLevelId, 'summit');
+});
+
 test('Tour Map launches unlocked holes without changing saved progression', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const start = html.indexOf('        try {', html.indexOf('// ── START MENU WIRING'));
@@ -124,7 +183,8 @@ test('Tour Map launches unlocked holes without changing saved progression', () =
     }
     const elements = Object.fromEntries([
         'start-menu-overlay', 'menu-tour-overlay', 'menu-tour-btn',
-        'menu-tour-back', 'menu-tour-list', 'menu-tour-summary'
+        'menu-tour-back', 'menu-tour-list', 'menu-tour-summary',
+        'menu-scores-overlay', 'menu-scores-back', 'game-over-leaderboard-btn'
     ].map(id => [id, element()]));
     const context = vm.createContext({
         console,
@@ -165,14 +225,31 @@ test('Tour Map launches unlocked holes without changing saved progression', () =
     assert.equal(save.getContinueLevelIndex(levels), 1);
 
     save.recordLevelCompletion('desert', 1, levels);
+    [levels[1], levels[2]] = [levels[2], levels[1]];
+    elements['menu-tour-btn'].click();
+    holes = elements['menu-tour-list'].children;
+    assert.equal(holes[1].children[1].textContent, 'Next up · Play');
+    assert.equal(holes[2].disabled, false);
+    assert.equal(holes[2].children[1].textContent, 'Completed · Replay');
+    holes[2].click();
+    assert.deepEqual(launches, [0, 2]);
+    save.recordLevelCompletion('desert', 2, levels);
+    assert.equal(save.getContinueLevelIndex(levels), 1);
+    [levels[1], levels[2]] = [levels[2], levels[1]];
     save.recordLevelCompletion('summit', 2, levels);
     elements['menu-tour-btn'].click();
     holes = elements['menu-tour-list'].children;
     assert.equal(elements['menu-tour-summary'].textContent, 'Tour complete! Revisit any hole.');
     assert.ok(holes.every(hole => !hole.disabled));
     holes[2].click();
-    assert.deepEqual(launches, [0, 2]);
+    assert.deepEqual(launches, [0, 2, 2]);
     assert.equal(save.getContinueLevelIndex(levels), null);
+
+    context.game.state = 'GAME_OVER';
+    elements['menu-scores-overlay'].style.display = 'flex';
+    elements['menu-scores-back'].click();
+    assert.equal(elements['menu-scores-overlay'].style.display, 'none');
+    assert.equal(elements['game-over-leaderboard-btn'].focused, true);
 });
 
 test('setting changes persist in the versioned save and restore legacy preferences', () => {

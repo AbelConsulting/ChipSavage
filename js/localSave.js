@@ -234,6 +234,13 @@
         return true;
     }
 
+    function _resolveUnlockedLevelIndex(campaign, levels) {
+        const idIndex = campaign.unlockedLevelId
+            ? levels.findIndex((level) => level && level.id === campaign.unlockedLevelId)
+            : -1;
+        return idIndex >= 0 ? idIndex : campaign.unlockedLevelIndex;
+    }
+
     function recordLevelCompletion(levelId, levelIndex, levels) {
         if (typeof levelId !== 'string' || !levelId ||
             !Number.isInteger(levelIndex) || levelIndex < 0 ||
@@ -242,11 +249,20 @@
             return false;
         }
         const campaign = currentSave.campaign;
+        const replay = campaign.completedLevelIds.includes(levelId);
         const completedLevelIds = Array.from(new Set([...campaign.completedLevelIds, levelId]));
-        const unlockedLevelIndex = Math.min(
-            levels.length,
-            Math.max(campaign.unlockedLevelIndex, levelIndex + 1)
-        );
+        const previousIndex = _resolveUnlockedLevelIndex(campaign, levels);
+        let unlockedLevelIndex = Math.min(levels.length, replay
+            ? previousIndex
+            : Math.max(previousIndex, levelIndex + 1));
+        if (!replay) {
+            while (unlockedLevelIndex < levels.length) {
+                const level = levels[unlockedLevelIndex];
+                const id = level && level.id ? level.id : `level_${unlockedLevelIndex + 1}`;
+                if (!completedLevelIds.includes(id)) break;
+                unlockedLevelIndex++;
+            }
+        }
         const nextSave = {
             ...currentSave,
             campaign: {
@@ -264,21 +280,14 @@
     function getContinueLevelIndex(levels) {
         if (!Array.isArray(levels) || !levels.length ||
             !currentSave.campaign.completedLevelIds.length) return null;
-        const savedId = currentSave.campaign.unlockedLevelId;
-        const idIndex = savedId
-            ? levels.findIndex((level) => level && level.id === savedId)
-            : -1;
-        const index = idIndex >= 0 ? idIndex : currentSave.campaign.unlockedLevelIndex;
-        return Number.isInteger(index) && index > 0 && index < levels.length ? index : null;
+        const index = _resolveUnlockedLevelIndex(currentSave.campaign, levels);
+        return Number.isInteger(index) && index >= 0 && index < levels.length ? index : null;
     }
 
     function getUnlockedLevelIndex(levels) {
         if (!Array.isArray(levels) || !levels.length) return -1;
         if (!currentSave.campaign.completedLevelIds.length) return 0;
-        const nextIndex = getContinueLevelIndex(levels);
-        return nextIndex === null
-            ? Math.min(currentSave.campaign.unlockedLevelIndex, levels.length - 1)
-            : nextIndex;
+        return Math.min(_resolveUnlockedLevelIndex(currentSave.campaign, levels), levels.length - 1);
     }
 
     window.LocalSave = {

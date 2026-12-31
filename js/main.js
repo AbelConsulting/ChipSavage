@@ -1003,6 +1003,12 @@ class GameApp {
         };
         const click = (id) => { const el = document.getElementById(id); if (el) el.click(); };
         try {
+            const prompt = document.querySelector('.highscore-prompt-overlay');
+            if (prompt) {
+                const skip = prompt.querySelector('.highscore-prompt-skip');
+                if (skip && !skip.disabled) skip.click();
+                return true;
+            }
             if (visible('menu-achievements-overlay')) { click('menu-achievements-back'); return true; }
             if (visible('menu-tour-overlay')) { click('menu-tour-back'); return true; }
             if (visible('menu-settings-overlay')) { click('menu-settings-back'); return true; }
@@ -1014,8 +1020,12 @@ class GameApp {
             this.game.togglePause();
             return true;
         }
-        if (state === 'GAME_OVER' && visible('game-over-menu-btn')) {
-            click('game-over-menu-btn');
+        if (state === 'GAME_OVER') {
+            if (visible('game-over-menu-btn')) click('game-over-menu-btn');
+            return true;
+        }
+        if (state === 'VICTORY') {
+            if (typeof this.game._advanceVictoryEnding === 'function') this.game._advanceVictoryEnding();
             return true;
         }
         return false;

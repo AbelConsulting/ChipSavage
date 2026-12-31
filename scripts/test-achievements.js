@@ -164,7 +164,7 @@ test('Android back closes the achievements gallery before the clubhouse', () => 
     };
     const context = vm.createContext({
         window: { addEventListener() {} },
-        document: { getElementById: id => elements[id] || null },
+        document: { getElementById: id => elements[id] || null, querySelector: () => null },
         getComputedStyle: () => ({ visibility: 'visible' }),
         console
     });
@@ -182,7 +182,7 @@ test('Android back closes the Tour Map', () => {
     };
     const context = vm.createContext({
         window: { addEventListener() {} },
-        document: { getElementById: id => elements[id] || null },
+        document: { getElementById: id => elements[id] || null, querySelector: () => null },
         getComputedStyle: () => ({ visibility: 'visible' }),
         console
     });
@@ -190,4 +190,39 @@ test('Android back closes the Tour Map', () => {
         '\nglobalThis.app = Object.create(GameApp.prototype);', context);
     assert.equal(context.app._handleNativeBack(), true);
     assert.equal(closed, true);
+});
+
+test('Android back dismisses a score prompt before navigating away', () => {
+    let skipped = 0;
+    const context = vm.createContext({
+        window: { addEventListener() {} },
+        document: {
+            getElementById: () => null,
+            querySelector: () => ({ querySelector: () => ({ click: () => { skipped++; } }) })
+        },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        console
+    });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8') +
+        '\nglobalThis.app = Object.create(GameApp.prototype);', context);
+    context.app.game = { state: 'VICTORY', _advanceVictoryEnding() { throw new Error('must not advance'); } };
+    assert.equal(context.app._handleNativeBack(), true);
+    assert.equal(skipped, 1);
+});
+
+test('Android back is consumed during game-over lockout and advances the ending', () => {
+    const context = vm.createContext({
+        window: { addEventListener() {} },
+        document: { getElementById: () => null, querySelector: () => null },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        console
+    });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8') +
+        '\nglobalThis.app = Object.create(GameApp.prototype);', context);
+    let advanced = 0;
+    context.app.game = { state: 'GAME_OVER', _advanceVictoryEnding() { advanced++; } };
+    assert.equal(context.app._handleNativeBack(), true);
+    context.app.game.state = 'VICTORY';
+    assert.equal(context.app._handleNativeBack(), true);
+    assert.equal(advanced, 1);
 });

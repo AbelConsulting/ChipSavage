@@ -21,8 +21,87 @@ function load(values = {}) {
     context.window = context;
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'highscores.js'), 'utf8');
     vm.runInContext(source.replace(/^import .*;.*$/m, ''), context);
-    return { hs: context.Highscores, storage, saved: () => JSON.parse(storage.get(KEY) || '[]') };
+    return { hs: context.Highscores, context, storage, saved: () => JSON.parse(storage.get(KEY) || '[]') };
 }
+
+function promptDocument() {
+    function element() {
+        return {
+            children: [], style: {}, value: '', disabled: false,
+            setAttribute() {}, addEventListener() {}, focus() {},
+            appendChild(child) { child.parentNode = this; this.children.push(child); },
+            removeChild(child) {
+                this.children.splice(this.children.indexOf(child), 1);
+                child.parentNode = null;
+            }
+        };
+    }
+    const body = element();
+    return {
+        body,
+        createElement: element,
+        querySelectorAll: () => [],
+        find(className) {
+            const visit = node => node.className === className ? node :
+                node.children.map(visit).find(Boolean);
+            return visit(body);
+        }
+    };
+}
+
+test('a failed high-score save can be retried or skipped', async () => {
+    const { hs, context } = load();
+    const document = promptDocument();
+    context.document = document;
+    context.localStorage.setItem = () => { throw new Error('storage unavailable'); };
+    let done = 0;
+    hs.promptForInitials(100, {}, () => { done++; });
+    const save = document.find('highscore-prompt-save');
+    const skip = document.find('highscore-prompt-skip');
+    await save.onclick();
+    assert.equal(save.disabled, false);
+    assert.match(document.find('highscore-prompt-status').textContent, /could not save/i);
+    skip.onclick();
+    assert.equal(document.body.children.length, 0);
+    assert.equal(done, 1);
+});
+
+test('skipping an in-flight score save closes the prompt exactly once', async () => {
+    const { hs, context } = load();
+    const document = promptDocument();
+    context.document = document;
+    let resolveSubmit;
+    context.PlayGamesServices = {
+        isAvailable: () => true,
+        submitScore: () => new Promise(resolve => { resolveSubmit = resolve; })
+    };
+    let done = 0;
+    hs.promptForInitials(100, {}, () => { done++; });
+    const pending = document.find('highscore-prompt-save').onclick();
+    document.find('highscore-prompt-skip').onclick();
+    assert.equal(document.body.children.length, 0);
+    assert.equal(done, 1);
+    resolveSubmit(true);
+    await pending;
+    assert.equal(done, 1);
+});
+
+test('a successful score save finishes once when continued', async () => {
+    const { hs, context, saved } = load();
+    const document = promptDocument();
+    context.document = document;
+    let timer;
+    context.setTimeout = fn => { timer = fn; };
+    let done = 0;
+    hs.promptForInitials(100, {}, () => { done++; });
+    await document.find('highscore-prompt-save').onclick();
+    assert.equal(saved()[0].score, 100);
+    assert.match(document.find('highscore-prompt-status').textContent, /score saved/i);
+    document.find('highscore-prompt-skip').onclick();
+    timer();
+    assert.equal(done, 1);
+    assert.equal(document.body.children.length, 0);
+});
 
 test('empty local board accepts the first score and stores it on the device', async () => {
     const { hs, saved } = load();

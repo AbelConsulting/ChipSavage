@@ -36,7 +36,7 @@ function setup() {
 }
 
 for (const mode of ['arcade', 'survival']) {
-    for (const input of ['Enter', 'Space', 'click', 'touchstart']) {
+    for (const input of ['Enter', 'Space', 'click']) {
         test(`${mode} ${input} restarts directly and respects game-over lockout`, () => {
             const { game, window, canvas } = setup();
             game.gameMode = mode;
@@ -60,6 +60,72 @@ for (const mode of ['arcade', 'survival']) {
         });
     }
 }
+
+test('touching game-over results does not restart while scrolling', () => {
+    const { game, canvas } = setup();
+    let starts = 0;
+    game._isGameOverLocked = () => false;
+    game.startGame = () => { starts++; };
+    game.setupInput();
+    canvas.dispatchEvent(new Event('touchstart', { cancelable: true }));
+    assert.equal(starts, 0);
+    assert.equal(game.state, 'GAME_OVER');
+});
+
+test('pause describes the current arcade hole or endless run', () => {
+    const { game, context } = setup();
+    const info = {};
+    const restart = {};
+    context.document.getElementById = id => ({
+        'pause-level-info': info,
+        'pause-restart-btn': restart
+    })[id] || null;
+    game.state = 'PLAYING';
+    game.gameMode = 'survival';
+    game.currentLevelIndex = -1;
+    game.score = 123;
+    game.togglePause();
+    assert.equal(info.textContent, 'Endless Back Nine — Score: 123');
+    assert.equal(restart.textContent, '↺ Restart Run');
+    game.state = 'PLAYING';
+    game.gameMode = 'arcade';
+    game.currentLevelIndex = 2;
+    game.togglePause();
+    assert.equal(info.textContent, 'Hole 3 — Score: 123');
+    assert.equal(restart.textContent, '↺ Replay Hole');
+});
+
+test('a late high-score check cannot open a prompt for an earlier run', async () => {
+    const { game, context } = setup();
+    const timers = [];
+    context.setTimeout = fn => { timers.push(fn); return timers.length; };
+    let resolveCheck;
+    let checks = 0;
+    let prompts = 0;
+    const highscores = {
+        isHighScore() {
+            checks++;
+            return checks === 1 ? Promise.resolve(false) : new Promise(resolve => { resolveCheck = resolve; });
+        },
+        promptForInitials() { prompts++; }
+    };
+    context.Highscores = highscores;
+    context.window.Highscores = highscores;
+    Object.assign(game, {
+        state: 'PLAYING', lives: 1, score: 100, currentLevelIndex: 0,
+        player: { health: 0, startDeath() {} },
+        gameStats: { startTime: Date.now() / 1000 },
+        enemyManager: { enemiesDefeated: 0 },
+        _finalizeRunStats() {}
+    });
+    game._handlePlayerDeath();
+    timers[timers.length - 1]();
+    game.gameStats = { startTime: Date.now() / 1000 };
+    resolveCheck(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(prompts, 0);
+});
 
 for (const [mode, lives, state] of [
     ['arcade', 3, 'PLAYING'],

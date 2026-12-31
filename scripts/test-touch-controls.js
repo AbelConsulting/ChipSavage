@@ -55,6 +55,30 @@ test('touch selector layout is enabled only on mobile devices', () => {
     assert.equal(setup({ mobile: false }).document.body.classList.contains('touch-shot-layout'), false);
 });
 
+test('replay from pause preserves the current game mode and hole', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const start = html.indexOf('    // ── PAUSE SECONDARY ACTIONS');
+    const end = html.indexOf('    // ── VOLUME SLIDERS', start);
+    assert.ok(start >= 0 && end > start);
+    for (const [mode, index, expected] of [['arcade', 5, 5], ['survival', -1, 0]]) {
+        const restart = new Control();
+        const calls = [];
+        const game = {
+            state: 'PAUSED', gameMode: mode, currentLevelIndex: index,
+            togglePause() { this.state = 'PLAYING'; },
+            startGame(...args) { calls.push(args); }
+        };
+        const context = vm.createContext({
+            window: { game },
+            document: { getElementById: id => id === 'pause-restart-btn' ? restart : null }
+        });
+        vm.runInContext(html.slice(start, end), context);
+        restart.dispatchEvent(new Event('click'));
+        assert.deepEqual(calls, [[expected, mode]]);
+        assert.equal(game.state, 'PLAYING');
+    }
+});
+
 test('angle sectors keep a slightly tilted thumb on the horizontal axis', () => {
     const { send, keys } = setup();
     // ~30° above horizontal while running: no accidental ladder grab.

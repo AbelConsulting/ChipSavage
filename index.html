@@ -414,6 +414,7 @@
         }
         #pause-btn:hover { filter: brightness(1.08); }
         #pause-btn:active { transform: scale(0.96); }
+        #pause-btn[hidden] { display: none !important; }
 
         /* ── Game-over action bar ── */
         .game-over-action-bar {
@@ -458,6 +459,10 @@
         .game-over-cta--menu    { color: #C8D8FF; background: linear-gradient(180deg, rgba(120,160,255,0.18), rgba(0,20,60,0.78)); border-color: rgba(120,160,255,0.50); }
         .game-over-cta--icon { padding: 12px 16px; min-width: 52px; justify-content: center; }
         .game-over-cta--icon .game-over-cta-icon { font-size: 20px; }
+        @media (max-height: 500px) and (orientation: landscape) {
+            .game-over-action-bar { bottom: calc(var(--safe-bottom) + 48px); }
+            .game-over-cta { min-height: 44px; padding: 8px 14px; }
+        }
 
         /* ── Reusable button ── */
         .menu-btn {
@@ -627,6 +632,10 @@
             .start-menu-enter-hint { display: none; }
             .legal-links a { min-height: 36px; }
         }
+        @media (max-height: 360px) and (orientation: landscape) {
+            .start-menu-panel { align-content: start; }
+            .start-menu-actions { align-self: start; }
+        }
         body:has(#start-menu-overlay:not(.hidden)) #pause-btn { display: none !important; }
 
         /* ── Pause overlay ── */
@@ -639,6 +648,8 @@
         #pause-overlay.visible { opacity: 1; }
         .pause-panel {
             width: min(420px, 90vw); padding: 26px 26px 22px;
+            max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 16px);
+            box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
             border-radius: 24px; border: 1px solid rgba(255,255,255,0.12);
             background: linear-gradient(180deg, rgba(9,12,18,0.96), rgba(3,6,12,0.88));
             box-shadow: 0 22px 64px rgba(0,0,0,0.58);
@@ -653,6 +664,14 @@
         .pause-secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
         .menu-btn--pause-secondary { padding: 12px 14px !important; font-size: 14px !important; min-height: 50px; }
         .pause-esc-hint { margin: 0; font: 500 12px 'Space Grotesk','Segoe UI',sans-serif; color: rgba(255,255,255,0.4); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+        @media (max-height: 500px) and (orientation: landscape) {
+            .pause-panel { padding: 12px 18px; gap: 7px; }
+            .pause-title { font-size: 24px; }
+            .pause-actions { gap: 7px; }
+            .pause-actions .menu-btn--primary { padding: 10px 18px; font-size: 16px; min-height: 44px; }
+            .menu-btn--pause-secondary { min-height: 44px; padding: 8px 12px !important; }
+            .pause-esc-hint { display: none; }
+        }
         .volume-row { display: flex; align-items: center; gap: 10px; }
         .volume-row label { color: rgba(255,255,255,0.85); font-size: 14px; min-width: 65px; text-align: right; }
         .volume-row input[type=range] {
@@ -744,6 +763,9 @@
             #game-container { display: none !important; }
             #start-menu-overlay { z-index: 10000 !important; }
             #start-menu-overlay.hidden { display: none !important; }
+            #menu-scores-overlay, #menu-settings-overlay, #menu-achievements-overlay, #menu-tour-overlay, #pause-overlay { z-index: 10001 !important; }
+            body.force-landscape #rotate-message { display: none !important; }
+            body.force-landscape #game-container { display: flex !important; }
         }
 
         /* ── Score container ── */
@@ -780,6 +802,34 @@
 
         /* ── Scoreboard ── */
         .scoreboard-empty-msg { color: rgba(255,255,255,0.5); text-align: center; padding: 20px; }
+        #menu-scores-board { color: #eef5ef; font: 500 14px 'Space Grotesk', 'Segoe UI', sans-serif; }
+        .scoreboard-header, .scoreboard-tabs, .scoreboard-entry { display: flex; align-items: center; gap: 10px; }
+        .scoreboard-header { justify-content: space-between; flex-wrap: wrap; }
+        .scoreboard-tabs { margin: 12px 0; flex-wrap: wrap; }
+        .scoreboard-tab, .scoreboard-refresh {
+            min-height: 44px; padding: 8px 12px; color: #fff; cursor: pointer;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); border-radius: 10px;
+        }
+        .scoreboard-tab.is-active { border-color: #f6d46a; background: rgba(246,212,106,0.18); }
+        .scoreboard-entry { padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.12); }
+        .scoreboard-info { flex: 1; min-width: 0; }
+        .scoreboard-state { padding: 16px 0; }
+        .highscore-prompt-overlay {
+            position: fixed; inset: 0; z-index: 11000; display: flex; align-items: center; justify-content: center;
+            padding: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
+            box-sizing: border-box; background: rgba(0,0,0,0.84);
+        }
+        .highscore-prompt-box {
+            box-sizing: border-box; width: min(440px, 100%); max-height: 100%; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px; padding: 18px;
+            color: #fff; font: 500 14px 'Space Grotesk', 'Segoe UI', sans-serif;
+            background: #101b17; border: 1px solid rgba(246,212,106,0.65); border-radius: 18px;
+        }
+        .highscore-prompt-title { font-size: 21px; font-weight: 700; color: #ffe193; }
+        .highscore-prompt-input { box-sizing: border-box; min-height: 44px; width: 100%; padding: 8px; font-size: 16px; }
+        .highscore-prompt-buttons { display: flex; gap: 10px; }
+        .highscore-prompt-buttons button { flex: 1; min-height: 44px; padding: 8px; font-weight: 700; cursor: pointer; }
+        .highscore-prompt-status { min-height: 1em; color: #ffe193; }
 
         /* ── High-score overlay (game-over) ── */
         .menu-sub-panel {
@@ -1016,9 +1066,9 @@
             </div>
 
             <!-- ── PAUSE OVERLAY ── -->
-            <div id="pause-overlay" hidden>
+            <div id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
                 <div class="pause-panel">
-                    <h1 class="pause-title">PAUSED</h1>
+                    <h1 id="pause-title" class="pause-title">PAUSED</h1>
                     <div class="pause-level-info" id="pause-level-info">Hole 1 — Score: 0</div>
                     <hr class="pause-divider">
                     <div class="volume-row">
@@ -1083,11 +1133,11 @@
 
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
-    <script src="js/localSave.js?v=1.0.35"></script>
+    <script src="js/localSave.js?v=1.0.35-save1"></script>
     <script src="js/config.js?v=1.0.35"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
-    <script src="js/highscores.js?v=1.0.34" type="module"></script>
+    <script src="js/highscores.js?v=1.0.35-nav1" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
     <script src="js/spriteLoader.js?v=1.0.31"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
@@ -1102,10 +1152,10 @@
     <script src="js/ui.js?v=1.0.34"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.34"></script>
+    <script src="js/game.js?v=1.0.35-nav1"></script>
     <script src="js/skinManager.js?v=1.0.34"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.35" type="module"></script>
+    <script src="js/main.js?v=1.0.35-nav1" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1385,7 +1435,6 @@
     try {
         const pauseBtn = document.getElementById('pause-btn');
         if (pauseBtn) {
-            pauseBtn.style.display = 'flex';
             const onPress = (e) => {
                 try { e && e.preventDefault(); e && e.stopPropagation(); } catch(_){}
                 const now = performance.now();
@@ -1424,12 +1473,10 @@
         if (restartBtn) {
             restartBtn.addEventListener('click', () => {
                 if (!window.game || window.game.state !== 'PAUSED') return;
-                const idx = window.game.currentLevelIndex || 0;
-                window.game.state = 'PLAYING';
-                const overlay = document.getElementById('pause-overlay');
-                if (overlay) { overlay.classList.remove('visible'); setTimeout(() => overlay.style.display = 'none', 240); }
-                try { window.game.audioManager && window.game.audioManager.unpauseMusic && window.game.audioManager.unpauseMusic(); } catch(_){}
-                if (typeof window.game.startGame === 'function') window.game.startGame(idx);
+                const mode = window.game.gameMode || 'arcade';
+                const idx = mode === 'survival' ? 0 : (window.game.currentLevelIndex || 0);
+                window.game.togglePause();
+                if (typeof window.game.startGame === 'function') window.game.startGame(idx, mode);
             });
         }
         if (quitBtn) {
@@ -1559,7 +1606,8 @@
                     const button = document.createElement('button');
                     const name = document.createElement('span');
                     const status = document.createElement('span');
-                    const unlocked = index <= unlockedIndex;
+                    const levelId = level.id || `level_${index + 1}`;
+                    const unlocked = index <= unlockedIndex || completed.has(levelId);
                     button.type = 'button';
                     button.className = 'tour-hole';
                     button.disabled = !unlocked;
@@ -1567,7 +1615,7 @@
                     name.textContent = `Hole ${index + 1} · ${level.name || 'Unnamed course'}`;
                     status.className = 'tour-hole-status';
                     status.textContent = !unlocked ? 'Locked' :
-                        completed.has(level.id || `level_${index + 1}`) ? 'Completed · Replay' :
+                        completed.has(levelId) ? 'Completed · Replay' :
                         index === nextIndex ? 'Next up · Play' : 'Ready to play';
                     button.append(name, status);
                     if (unlocked) button.addEventListener('click', () => startCampaign(index));
@@ -1717,7 +1765,15 @@
                     if (scoresOverlay) scoresOverlay.style.display = 'flex';
                 });
             }
-            if (scoresBack) scoresBack.addEventListener('click', () => showSettings());
+            if (scoresBack) scoresBack.addEventListener('click', () => {
+                if (window.game && window.game.state === 'GAME_OVER') {
+                    if (scoresOverlay) scoresOverlay.style.display = 'none';
+                    const button = document.getElementById('game-over-leaderboard-btn');
+                    if (button) button.focus();
+                } else {
+                    showSettings();
+                }
+            });
 
             if (settingsBtn) {
                 settingsBtn.addEventListener('click', (e) => {
@@ -1824,7 +1880,16 @@
                 if (!isGO) { hide(); return; }
                 hide();
                 const lockMs = (typeof Config !== 'undefined' && typeof Config.GAME_OVER_LOCKOUT === 'number') ? Config.GAME_OVER_LOCKOUT * 1000 : 3000;
-                revealTimer = setTimeout(() => { try { if (window.game && window.game.state === 'GAME_OVER') show(); } catch(_){} }, lockMs + 200);
+                const showWhenReady = () => {
+                    if (!window.game || window.game.state !== 'GAME_OVER') return;
+                    if (typeof window.game._isGameOverLocked === 'function' && window.game._isGameOverLocked()) {
+                        revealTimer = setTimeout(showWhenReady, 150);
+                    } else {
+                        revealTimer = null;
+                        show();
+                    }
+                };
+                revealTimer = setTimeout(showWhenReady, lockMs + 200);
             });
             btn.addEventListener('click', action);
         }
@@ -1884,9 +1949,14 @@
     window.addEventListener('gameStateChange', (e) => {
         const tray = document.getElementById('shot-ability-tray');
         if (tray) tray.classList.toggle('visible', e && e.detail && e.detail.state === 'PLAYING');
+        const pause = document.getElementById('pause-btn');
+        const state = e && e.detail && e.detail.state;
+        if (pause) {
+            pause.hidden = state !== 'PLAYING' && state !== 'PAUSED';
+            pause.setAttribute('aria-label', state === 'PAUSED' ? 'Resume game' : 'Pause game');
+        }
         if (!isMobile()) return;
-        const st = e && e.detail && e.detail.state;
-        if (st === 'PLAYING') {
+        if (state === 'PLAYING') {
             showTouchControls(3600000);
         } else {
             hideTouchControls();

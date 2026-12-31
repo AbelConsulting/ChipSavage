@@ -649,6 +649,9 @@
 
       const overlay = document.createElement('div');
       overlay.className = 'highscore-prompt-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', 'New high score');
 
       const box = document.createElement('div');
       box.className = 'highscore-prompt-box';
@@ -672,6 +675,7 @@
       input.maxLength = 10; // Allow longer names
       input.placeholder = 'Enter Your Name';
       input.className = 'highscore-prompt-input';
+      input.setAttribute('aria-label', 'Player name');
 
       input.addEventListener('input', () => {
         input.style.borderColor = input.value.length > 0 ? '#4CAF50' : '#666';
@@ -683,40 +687,48 @@
       const ok = document.createElement('button');
       ok.textContent = '💾 SAVE';
       ok.className = 'highscore-prompt-save';
-      
-      ok.onclick = async () => {
-        const name = (input.value.trim() || 'Ninja').slice(0,10);
-        
-        ok.disabled = true;
-        skip.disabled = true;
-        ok.textContent = 'SAVING...';
+      ok.type = 'button';
 
-        await addScore(score, name, gameStats);
-        
-        box.innerHTML = '';
-        const confirmTitle = document.createElement('div');
-        confirmTitle.className = 'highscore-prompt-title';
-        confirmTitle.textContent = '✓ Score Saved!';
-        confirmTitle.style.color = '#4CAF50';
-        box.appendChild(confirmTitle);
-        
-        setTimeout(() => {
-          try { document.body.removeChild(overlay); } catch(e){}
-        }, 2500);
-        
-        if (onDone) {
-            const newScores = await loadScores();
-            onDone(newScores);
+      const status = document.createElement('div');
+      status.className = 'highscore-prompt-status';
+      status.setAttribute('role', 'status');
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (onDone) onDone();
+      };
+
+      ok.onclick = async () => {
+        if (finished || ok.disabled) return;
+        const name = (input.value.trim() || 'Ninja').slice(0,10);
+        ok.disabled = true;
+        ok.textContent = 'SAVING...';
+        status.textContent = 'Saving score...';
+        let saved = false;
+        try {
+          saved = await addScore(score, name, gameStats);
+        } catch (e) {
+          console.error('High score submission failed', e);
         }
+        if (finished) return;
+        if (!saved) {
+          status.textContent = 'Could not save your score. Try again or skip.';
+          ok.disabled = false;
+          ok.textContent = '💾 SAVE';
+          return;
+        }
+        status.textContent = 'Score saved!';
+        skip.textContent = 'CONTINUE';
+        setTimeout(finish, 900);
       };
 
       const skip = document.createElement('button');
       skip.textContent = '❌ SKIP';
       skip.className = 'highscore-prompt-skip';
-      skip.onclick = () => {
-        try { document.body.removeChild(overlay); } catch(e) {}
-        if (onDone) onDone();
-      };
+      skip.type = 'button';
+      skip.onclick = finish;
 
       input.addEventListener('keydown', (e)=> {
         if (e.key === 'Enter') ok.click();
@@ -729,6 +741,7 @@
       box.appendChild(scoreLine);
       box.appendChild(titleLine);
       box.appendChild(input);
+      box.appendChild(status);
       box.appendChild(btnRow);
       overlay.appendChild(box);
       document.body.appendChild(overlay);

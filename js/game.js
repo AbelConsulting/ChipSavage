@@ -587,10 +587,7 @@ class Game {
                     return;
                 }
                 if (this.state === 'GAME_OVER') {
-                    // Respect lockout period
-                    if (this._isGameOverLocked()) return;
-                    this.audioManager.playSound && this.audioManager.playSound('ui_confirm');
-                    this.startGame(0, this.gameMode);
+                    // Leave the canvas available for scrolling the results.
                     return;
                 }
 
@@ -1041,10 +1038,12 @@ class Game {
                 try {
                     const infoEl = document.getElementById('pause-level-info');
                     if (infoEl) {
-                        const stageNum = (this.currentLevelIndex || 0) + 1;
+                        const stage = this.gameMode === 'survival' ? 'Endless Back Nine' : 'Hole ' + ((this.currentLevelIndex || 0) + 1);
                         const score = this.score || 0;
-                        infoEl.textContent = 'Hole ' + stageNum + ' \u2014 Score: ' + score.toLocaleString();
+                        infoEl.textContent = stage + ' \u2014 Score: ' + score.toLocaleString();
                     }
+                    const restartBtn = document.getElementById('pause-restart-btn');
+                    if (restartBtn) restartBtn.textContent = this.gameMode === 'survival' ? '↺ Restart Run' : '↺ Replay Hole';
                 } catch (e) { __err('game', e); }
                 // Sync volume sliders with current values
                 try {
@@ -3419,16 +3418,18 @@ class Game {
                     ? Config.GAME_OVER_LOCKOUT * 1000 : 3000
             );
 
+            const gameOverStats = this.gameStats;
+            const isCurrentGameOver = () => this.state === 'GAME_OVER' && this.gameStats === gameOverStats;
             const _tryShowHsPrompt = () => {
                 if (this._gameOverHsPromptDone) return;
-                if (this.state !== 'GAME_OVER') return;
+                if (!isCurrentGameOver()) return;
                 this._gameOverHsPromptDone = true;
 
                 // High score flow: prompt for initials if this score qualifies
                 try {
                     if (window.Highscores && typeof Highscores.isHighScore === 'function') {
                         Promise.resolve(Highscores.isHighScore(this.score)).then((isHigh) => {
-                            if (!isHigh) return;
+                            if (!isHigh || !isCurrentGameOver()) return;
                             try {
                                 Highscores.promptForInitials(this.score, this.gameStats, (updated) => {
                                     try { this.dispatchScoreChange && this.dispatchScoreChange(); } catch (e) { __err('game', e); }
@@ -3452,7 +3453,7 @@ class Game {
             };
 
             setTimeout(() => {
-                if (this.state === 'GAME_OVER') {
+                if (isCurrentGameOver()) {
                     _tryShowHsPrompt();
                 }
             }, hsDelay);
