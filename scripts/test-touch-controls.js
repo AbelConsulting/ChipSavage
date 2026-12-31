@@ -22,18 +22,19 @@ class Control extends EventTarget {
     releasePointerCapture(pointer) { this.captures.delete(pointer); }
 }
 
-function setup({ withZone = false } = {}) {
+function setup({ withZone = false, mobile = true } = {}) {
     const ids = ['move-stick', 'btn-jump', 'btn-attack', 'btn-special', 'btn-skunk'];
     if (withZone) ids.push('d-pad');
     const controls = Object.fromEntries(ids.map(id => [id, new Control()]));
     const window = new EventTarget();
     const document = new EventTarget();
+    document.body = new Control();
     document.getElementById = id => controls[id];
     const keys = new Set();
     const game = { state: 'PLAYING', _clearAllInput: () => keys.clear() };
     window.game = game;
     const context = vm.createContext({
-        window, document, game, navigator: {}, isMobile: () => true,
+        window, document, game, navigator: {}, isMobile: () => mobile,
         triggerKeyEvent: (key, type) => type === 'keydown' ? keys.add(key) : keys.delete(key)
     });
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -48,6 +49,11 @@ function setup({ withZone = false } = {}) {
     };
     return { controls, window, document, keys, game, send };
 }
+
+test('touch selector layout is enabled only on mobile devices', () => {
+    assert.equal(setup().document.body.classList.contains('touch-shot-layout'), true);
+    assert.equal(setup({ mobile: false }).document.body.classList.contains('touch-shot-layout'), false);
+});
 
 test('angle sectors keep a slightly tilted thumb on the horizontal axis', () => {
     const { send, keys } = setup();

@@ -272,10 +272,20 @@
         return Number.isInteger(index) && index > 0 && index < levels.length ? index : null;
     }
 
+    function getUnlockedLevelIndex(levels) {
+        if (!Array.isArray(levels) || !levels.length) return -1;
+        if (!currentSave.campaign.completedLevelIds.length) return 0;
+        const nextIndex = getContinueLevelIndex(levels);
+        return nextIndex === null
+            ? Math.min(currentSave.campaign.unlockedLevelIndex, levels.length - 1)
+            : nextIndex;
+    }
+
     window.LocalSave = {
         load,
         updateSettings,
         recordLevelCompletion,
-        getContinueLevelIndex
+        getContinueLevelIndex,
+        getUnlockedLevelIndex
     };
 })(window);

@@ -1004,6 +1004,7 @@ class GameApp {
         const click = (id) => { const el = document.getElementById(id); if (el) el.click(); };
         try {
             if (visible('menu-achievements-overlay')) { click('menu-achievements-back'); return true; }
+            if (visible('menu-tour-overlay')) { click('menu-tour-back'); return true; }
             if (visible('menu-settings-overlay')) { click('menu-settings-back'); return true; }
             if (visible('menu-scores-overlay')) { click('menu-scores-back'); return true; }
         } catch (e) { __err('main', e); }

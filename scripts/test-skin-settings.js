@@ -138,3 +138,55 @@ test('Clubhouse shows and equips every included character without purchase UI', 
     assert.doesNotMatch(fs.readFileSync(path.join(root, 'js', 'analytics.js'), 'utf8'), /trackPurchase|purchase_modal|purchase_failed/);
     assert.doesNotMatch(fs.readFileSync(path.join(root, 'js', 'firebase.js'), 'utf8'), /getEntitlements|setEntitlement/);
 });
+
+test('opening the Clubhouse refreshes characters and displays the menu', () => {
+    for (const file of ['index.html', path.join('www', 'index.html')]) {
+        const html = fs.readFileSync(path.join(root, file), 'utf8');
+        const context = createContext();
+        loadSkinManager(context);
+        const elements = {};
+        for (const id of [
+            'chip-savage-toggle', 'euro-golfer-toggle', 'neon-ace-toggle',
+            'rose-goldentee-toggle', 'tokyo-tempo-toggle', 'kingston-drive-toggle',
+            'shanghai-swing-toggle', 'mumbai-maestro-toggle', 'character-selection-status',
+            'menu-settings-btn'
+        ]) {
+            const label = { textContent: '' };
+            elements[id] = {
+                addEventListener(type, handler) { this[type] = handler; },
+                querySelector() { return label; },
+                setAttribute() {},
+                label
+            };
+        }
+        context.document.getElementById = id => elements[id] || null;
+        context.startOverlay = { classList: { add(value) { this.value = value; } } };
+        context.settingsOverlay = { style: {} };
+        context.scoresOverlay = { style: {} };
+        context.achievementsOverlay = { style: {} };
+        context.tourOverlay = { style: {} };
+
+        const section = (start, end) => {
+            const from = html.indexOf(start);
+            const to = html.indexOf(end, from);
+            assert.ok(from !== -1 && to !== -1, `missing menu code in ${file}`);
+            return html.slice(from, to);
+        };
+        vm.runInContext(
+            section('            const showSettings = () => {', '            const startCampaign =') +
+            section("            const chipSavageToggle = document.getElementById", '            if (playBtn)') +
+            "const settingsBtn = document.getElementById('menu-settings-btn');\n" +
+            section('            if (settingsBtn) {', '            if (settingsBack)'),
+            context
+        );
+        elements['chip-savage-toggle'].label.textContent = 'stale';
+        let prevented = false;
+        elements['menu-settings-btn'].click({ preventDefault() { prevented = true; } });
+        assert.equal(prevented, true);
+        assert.equal(context.startOverlay.classList.value, 'hidden');
+        assert.equal(context.settingsOverlay.style.display, 'flex');
+        assert.equal(context.scoresOverlay.style.display, 'none');
+        assert.equal(context.achievementsOverlay.style.display, 'none');
+        assert.equal(elements['chip-savage-toggle'].label.textContent, 'Chip Savage Equipped');
+    }
+});

@@ -173,3 +173,21 @@ test('Android back closes the achievements gallery before the clubhouse', () => 
     assert.equal(context.app._handleNativeBack(), true);
     assert.deepEqual(clicked, ['achievements']);
 });
+
+test('Android back closes the Tour Map', () => {
+    let closed = false;
+    const elements = {
+        'menu-tour-overlay': { getClientRects: () => [{}] },
+        'menu-tour-back': { click: () => { closed = true; } }
+    };
+    const context = vm.createContext({
+        window: { addEventListener() {} },
+        document: { getElementById: id => elements[id] || null },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        console
+    });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8') +
+        '\nglobalThis.app = Object.create(GameApp.prototype);', context);
+    assert.equal(context.app._handleNativeBack(), true);
+    assert.equal(closed, true);
+});

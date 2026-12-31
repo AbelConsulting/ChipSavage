@@ -75,6 +75,106 @@ test('local campaign progress advances monotonically and ends after the final co
     assert.equal(save.getContinueLevelIndex(levels), null);
 });
 
+test('unlocked holes follow the saved next level and remain available after completion', () => {
+    const { save, storage } = load();
+    const levels = [{ id: 'pine' }, { id: 'desert' }, { id: 'summit' }];
+    assert.equal(save.getUnlockedLevelIndex([]), -1);
+    assert.equal(save.getUnlockedLevelIndex(levels), 0);
+
+    save.recordLevelCompletion('pine', 0, levels);
+    assert.equal(save.getUnlockedLevelIndex(levels), 1);
+    assert.equal(save.getUnlockedLevelIndex([levels[0], levels[2], levels[1]]), 2);
+    save.recordLevelCompletion('desert', 1, levels);
+    save.recordLevelCompletion('summit', 2, levels);
+    save.recordLevelCompletion('pine', 0, levels);
+
+    const reopened = load(Object.fromEntries(storage));
+    assert.equal(reopened.save.getUnlockedLevelIndex(levels), 2);
+    assert.equal(reopened.save.getContinueLevelIndex(levels), null);
+});
+
+test('Tour Map launches unlocked holes without changing saved progression', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const start = html.indexOf('        try {', html.indexOf('// ── START MENU WIRING'));
+    const end = html.indexOf("        } catch(e) { console.warn('Start menu wiring failed', e); }", start);
+    assert.ok(start !== -1 && end !== -1);
+    const { save } = load();
+    const levels = [
+        { id: 'pine', name: 'Pine Valley' },
+        { id: 'desert', name: 'Desert Links' },
+        { id: 'summit', name: 'Summit' }
+    ];
+    const launches = [];
+    function element() {
+        return {
+            style: {}, children: [], listeners: {}, textContent: '', disabled: false,
+            classList: {
+                classes: new Set(),
+                add(name) { this.classes.add(name); },
+                remove(name) { this.classes.delete(name); },
+                contains(name) { return this.classes.has(name); }
+            },
+            addEventListener(type, fn) { this.listeners[type] = fn; },
+            click() { if (!this.disabled && this.listeners.click) this.listeners.click({ preventDefault() {} }); },
+            append(...items) { this.children.push(...items); },
+            appendChild(item) { this.children.push(item); },
+            replaceChildren() { this.children = []; },
+            focus() { this.focused = true; }
+        };
+    }
+    const elements = Object.fromEntries([
+        'start-menu-overlay', 'menu-tour-overlay', 'menu-tour-btn',
+        'menu-tour-back', 'menu-tour-list', 'menu-tour-summary'
+    ].map(id => [id, element()]));
+    const context = vm.createContext({
+        console,
+        document: {
+            getElementById: id => elements[id] || null,
+            createElement: () => element()
+        },
+        LocalSave: save,
+        LEVEL_CONFIGS: levels,
+        gameReady: true,
+        game: { startGame: index => launches.push(index) },
+        addEventListener() {}
+    });
+    context.window = context;
+    vm.runInContext(`(() => { ${html.slice(start, end)} } catch(e) { throw e; } })()`, context);
+
+    elements['menu-tour-btn'].click();
+    let holes = elements['menu-tour-list'].children;
+    assert.equal(elements['menu-tour-overlay'].style.display, 'flex');
+    assert.equal(holes.length, 3);
+    assert.equal(holes[0].disabled, false);
+    assert.equal(holes[1].disabled, true);
+    holes[1].click();
+    assert.deepEqual(launches, []);
+    elements['menu-tour-back'].click();
+    assert.equal(elements['menu-tour-overlay'].style.display, 'none');
+    assert.equal(elements['menu-tour-btn'].focused, true);
+
+    save.recordLevelCompletion('pine', 0, levels);
+    elements['menu-tour-btn'].click();
+    holes = elements['menu-tour-list'].children;
+    assert.equal(holes[0].children[1].textContent, 'Completed · Replay');
+    assert.equal(holes[1].children[1].textContent, 'Next up · Play');
+    assert.equal(holes[2].disabled, true);
+    holes[0].click();
+    assert.deepEqual(launches, [0]);
+    assert.equal(elements['menu-tour-overlay'].style.display, 'none');
+    assert.equal(save.getContinueLevelIndex(levels), 1);
+
+    save.recordLevelCompletion('desert', 1, levels);
+    save.recordLevelCompletion('summit', 2, levels);
+    elements['menu-tour-btn'].click();
+    holes = elements['menu-tour-list'].children;
+    assert.equal(elements['menu-tour-summary'].textContent, 'Tour complete! Revisit any hole.');
+    assert.ok(holes.every(hole => !hole.disabled));
+    holes[2].click();
+    assert.deepEqual(launches, [0, 2]);
+    assert.equal(save.getContinueLevelIndex(levels), null);
+});
+
 test('setting changes persist in the versioned save and restore legacy preferences', () => {
     const first = load();
     assert.equal(first.save.updateSettings({ musicVolume: 84, storyEnabled: false }), true);

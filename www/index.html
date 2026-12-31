@@ -344,6 +344,15 @@
             color: #fff; font: 700 12px 'Space Grotesk', sans-serif;
             text-align: center; text-transform: uppercase;
         }
+        .touch-shot-layout #shot-ability-tray {
+            left: auto; right: var(--safe-right);
+            top: max(calc(var(--safe-top) + 58px), calc(50% - 95px));
+            transform: translateX(6px);
+        }
+        .touch-shot-layout #shot-ability-tray.visible { transform: translateX(0); }
+        .touch-shot-layout .shot-ability-buttons { flex-direction: column; }
+        .touch-shot-layout #shot-ability-name { display: none; }
+        .touch-shot-layout #actions { right: calc(var(--safe-right) + 60px); }
         #shot-context {
             position: absolute;
             left: var(--shot-tray-left, 50%); top: calc(var(--shot-tray-top, calc(var(--safe-top) + 72px)) + 64px);
@@ -559,6 +568,18 @@
         .menu-btn--survival:hover { box-shadow: 0 18px 36px rgba(0,0,0,0.48), 0 0 28px rgba(255,83,42,0.3); }
         .menu-btn--clubhouse:hover { box-shadow: 0 18px 36px rgba(0,0,0,0.48), 0 0 28px rgba(64,222,204,0.26); }
         .menu-btn--leaderboard { border-color: rgba(255,201,87,0.44); color: #FFE8B4; }
+        .tour-map-summary { margin: 0; color: #d3e6dc; font: 500 14px/1.5 'Space Grotesk', 'Segoe UI', sans-serif; }
+        .tour-map-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+        .tour-hole {
+            display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+            min-height: 84px; padding: 14px; text-align: left; cursor: pointer;
+            border: 1px solid rgba(108,220,166,0.45); border-radius: 14px;
+            color: #f3fff5; background: linear-gradient(135deg, rgba(34,107,74,0.7), rgba(11,35,29,0.95));
+        }
+        .tour-hole:hover:not(:disabled), .tour-hole:focus-visible { border-color: #ffe193; box-shadow: 0 0 18px rgba(255,211,79,0.24); }
+        .tour-hole:disabled { opacity: 0.55; cursor: default; border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); }
+        .tour-hole-name { font: 700 15px/1.3 'Space Grotesk', 'Segoe UI', sans-serif; }
+        .tour-hole-status { color: #b7dfc7; font: 600 12px 'Space Grotesk', 'Segoe UI', sans-serif; }
         .start-menu-footer {
             margin: 2px 0 0; font-size: 11.5px; color: rgba(225,232,240,0.62);
             font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
@@ -768,13 +789,14 @@
             box-shadow: 0 26px 80px rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
             width: min(440px,90vw); max-height: 85vh; overflow-y: auto;
         }
-        #menu-scores-overlay, #menu-info-overlay, #menu-settings-overlay, #menu-achievements-overlay, #menu-howtoplay-overlay {
+        #menu-scores-overlay, #menu-info-overlay, #menu-settings-overlay, #menu-achievements-overlay, #menu-howtoplay-overlay, #menu-tour-overlay {
             position: fixed; inset: 0;
             display: flex; justify-content: center; align-items: center;
             z-index: 510;
             background: radial-gradient(ellipse at 50% 30%, rgba(0,0,22,0.92), rgba(0,0,0,0.96));
         }
-        #menu-scores-overlay[hidden], #menu-info-overlay[hidden], #menu-settings-overlay[hidden], #menu-achievements-overlay[hidden], #menu-howtoplay-overlay[hidden] { display: none; }
+        #menu-scores-overlay[hidden], #menu-info-overlay[hidden], #menu-settings-overlay[hidden], #menu-achievements-overlay[hidden], #menu-howtoplay-overlay[hidden], #menu-tour-overlay[hidden] { display: none; }
+        #menu-tour-overlay .menu-sub-panel { width: min(700px, 90vw); box-sizing: border-box; }
         .achievements-container { display: grid; gap: 8px; }
         .achievement-entry { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); color: #b7c0ca; }
         .achievement-entry.unlocked { border-color: rgba(255,210,70,0.55); background: rgba(255,200,40,0.09); color: #fff; }
@@ -877,6 +899,10 @@
                             <span class="menu-btn-label">Championship Tour</span>
                             <span class="menu-btn-meta">Tee off at Pine Valley and chase the final green.</span>
                         </button>
+                        <button id="menu-tour-btn" class="menu-btn menu-btn--clubhouse">
+                            <span class="menu-btn-label">Tour Map</span>
+                            <span class="menu-btn-meta">Choose an unlocked hole or revisit a favorite.</span>
+                        </button>
                         <button id="menu-survival-btn" class="menu-btn menu-btn--survival">
                             <span class="menu-btn-label">Endless Back Nine</span>
                             <span class="menu-btn-meta">Outlast an endless field of course rivals.</span>
@@ -890,6 +916,17 @@
                     <nav class="legal-links" aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav>
                     <p class="start-menu-footer">&copy; 2026 Mephitideus Interactive</p>
                 </div>
+            </div>
+
+            <!-- ── TOUR MAP ── -->
+            <div id="menu-tour-overlay" hidden>
+                <section class="menu-sub-panel" aria-labelledby="menu-tour-title">
+                    <h2 id="menu-tour-title" style="margin:0;color:#fff;font:700 28px 'Space Grotesk',sans-serif">⛳ Tour Map</h2>
+                    <p id="menu-tour-summary" class="tour-map-summary" role="status"></p>
+                    <p class="tour-map-summary">Choose a hole to start a new run with a fresh score and lives. Your tour progress stays saved.</p>
+                    <button id="menu-tour-back" type="button" class="menu-btn menu-btn--primary">← BACK</button>
+                    <div id="menu-tour-list" class="tour-map-list"></div>
+                </section>
             </div>
 
             <!-- ── HIGH SCORES OVERLAY ── -->
@@ -1046,7 +1083,7 @@
 
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
-    <script src="js/localSave.js?v=1.0.0"></script>
+    <script src="js/localSave.js?v=1.0.35"></script>
     <script src="js/config.js?v=1.0.31"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
@@ -1068,7 +1105,7 @@
     <script src="js/game.js?v=1.0.34"></script>
     <script src="js/skinManager.js?v=1.0.34"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.34" type="module"></script>
+    <script src="js/main.js?v=1.0.35" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1097,6 +1134,7 @@
     // ── TOUCH CONTROLS ───────────────────────────────────────────────────────
     function initTouchControls() {
         if (!isMobile()) return;
+        document.body.classList.add('touch-shot-layout');
         const releases = [];
         const stick = document.getElementById('move-stick');
         if (stick) {
@@ -1427,6 +1465,7 @@
             const scoresOverlay  = document.getElementById('menu-scores-overlay');
             const settingsOverlay= document.getElementById('menu-settings-overlay');
             const achievementsOverlay = document.getElementById('menu-achievements-overlay');
+            const tourOverlay = document.getElementById('menu-tour-overlay');
             const scoresBoardEl  = document.getElementById('menu-scores-board');
             const continueBtn = document.getElementById('menu-continue-btn');
             const refreshContinueButton = () => {
@@ -1449,6 +1488,7 @@
                 if (scoresOverlay) scoresOverlay.style.display  = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'none';
                 if (achievementsOverlay) achievementsOverlay.style.display = 'none';
+                if (tourOverlay) tourOverlay.style.display = 'none';
                 window._startMenuVisible = false;
             };
             window._hideStartMenu = hideAll;
@@ -1458,6 +1498,7 @@
                 if (scoresOverlay) scoresOverlay.style.display = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'none';
                 if (achievementsOverlay) achievementsOverlay.style.display = 'none';
+                if (tourOverlay) tourOverlay.style.display = 'none';
                 refreshContinueButton();
                 window._startMenuVisible = true;
             };
@@ -1466,6 +1507,7 @@
                 if (startOverlay) startOverlay.classList.add('hidden');
                 if (scoresOverlay) scoresOverlay.style.display = 'none';
                 if (achievementsOverlay) achievementsOverlay.style.display = 'none';
+                if (tourOverlay) tourOverlay.style.display = 'none';
                 if (settingsOverlay) settingsOverlay.style.display = 'flex';
                 window._startMenuVisible = true;
             };
@@ -1493,6 +1535,55 @@
                     : null;
                 startCampaign(Number.isInteger(index) ? index : 0);
             };
+
+            const tourBtn = document.getElementById('menu-tour-btn');
+            const tourBack = document.getElementById('menu-tour-back');
+            const tourList = document.getElementById('menu-tour-list');
+            const tourSummary = document.getElementById('menu-tour-summary');
+            const renderTourMap = () => {
+                if (!tourList || !tourSummary) return;
+                tourList.replaceChildren();
+                if (!window.LocalSave || typeof LEVEL_CONFIGS === 'undefined') {
+                    tourSummary.textContent = 'Tour progress is unavailable right now.';
+                    return;
+                }
+                const levels = LEVEL_CONFIGS;
+                const campaign = LocalSave.load().campaign;
+                const unlockedIndex = LocalSave.getUnlockedLevelIndex(levels);
+                const nextIndex = LocalSave.getContinueLevelIndex(levels);
+                const completed = new Set(campaign.completedLevelIds);
+                tourSummary.textContent = campaign.complete && nextIndex === null
+                    ? 'Tour complete! Revisit any hole.'
+                    : 'Choose an unlocked hole, or continue your tour.';
+                levels.forEach((level, index) => {
+                    const button = document.createElement('button');
+                    const name = document.createElement('span');
+                    const status = document.createElement('span');
+                    const unlocked = index <= unlockedIndex;
+                    button.type = 'button';
+                    button.className = 'tour-hole';
+                    button.disabled = !unlocked;
+                    name.className = 'tour-hole-name';
+                    name.textContent = `Hole ${index + 1} · ${level.name || 'Unnamed course'}`;
+                    status.className = 'tour-hole-status';
+                    status.textContent = !unlocked ? 'Locked' :
+                        completed.has(level.id || `level_${index + 1}`) ? 'Completed · Replay' :
+                        index === nextIndex ? 'Next up · Play' : 'Ready to play';
+                    button.append(name, status);
+                    if (unlocked) button.addEventListener('click', () => startCampaign(index));
+                    tourList.appendChild(button);
+                });
+            };
+            if (tourBtn) tourBtn.addEventListener('click', () => {
+                renderTourMap();
+                if (startOverlay) startOverlay.classList.add('hidden');
+                if (tourOverlay) tourOverlay.style.display = 'flex';
+                if (tourBack) tourBack.focus();
+            });
+            if (tourBack) tourBack.addEventListener('click', () => {
+                showStart();
+                if (tourBtn) tourBtn.focus();
+            });
 
             const startSurvival = () => {
                 if (!window.gameReady || !window.game) {
@@ -1639,7 +1730,7 @@
                         if (sfxS && am) { sfxS.value = Math.round((am._pendingSfxVol   ?? 0.7) * 100); document.getElementById('menu-sfx-volume-value').textContent   = sfxS.value + '%'; }
                         if (musS && am) { musS.value = Math.round((am._pendingMusicVol ?? 0.5) * 100); document.getElementById('menu-music-volume-value').textContent = musS.value + '%'; }
                     } catch(_){}
-                    renderNeonAceCard();
+                    renderCharacterCard();
                     showSettings();
                 });
             }
