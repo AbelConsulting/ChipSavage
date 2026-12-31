@@ -2,7 +2,9 @@
 
 This folder contains the Amazon Luna-targeted web export and phone companion
 controller. The TV runs the game; a phone opens `controller.html` and sends
-controls through an AWS API Gateway WebSocket relay.
+controls through an AWS API Gateway WebSocket relay. The controller uses a
+wide three-column layout in phone landscape and retains a stacked portrait
+layout.
 
 ## Build
 
