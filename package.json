@@ -5,6 +5,8 @@
   "description": "Chip Savage web game and Android wrapper",
   "scripts": {
     "build:web": "node scripts/build-web.js",
+    "build:luna": "node amazon-luna/build.js",
+    "test:luna-controller": "node --test amazon-luna/aws/functions/test/relay.test.js",
     "audio:generate": "python scripts/generate_soundtrack.py",
     "test:soundtrack": "node --test scripts/test-soundtrack.js",
     "build:storefront": "node scripts/generate-storefront-art.mjs",

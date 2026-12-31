@@ -1,0 +1,270 @@
+:root {
+    color-scheme: dark;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #101812;
+    color: #f5f7f2;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    min-width: 320px;
+    min-height: 100svh;
+    margin: 0;
+    background:
+        radial-gradient(ellipse at 50% -18%, rgba(107, 151, 92, 0.26), transparent 56%),
+        linear-gradient(160deg, #17241a, #101812 54%, #0c120e);
+    overscroll-behavior: none;
+    user-select: none;
+}
+
+button, input { font: inherit; }
+button { color: inherit; }
+
+.controller-shell {
+    width: min(100%, 620px);
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.topbar, .brand, .connection-status, .pairing-row, .game-status, .section-title, .system-controls {
+    display: flex;
+    align-items: center;
+}
+
+.topbar { justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.brand { gap: 11px; }
+.brand-mark {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(226, 190, 105, 0.55);
+    border-radius: 13px;
+    background: linear-gradient(145deg, #314a32, #18271b);
+    color: #f5d477;
+    font-weight: 900;
+    letter-spacing: -0.08em;
+}
+.eyebrow { margin: 0 0 2px; color: #b6c4ac; font-size: 9px; font-weight: 800; letter-spacing: 0.18em; }
+h1 { margin: 0; font-size: 18px; line-height: 1.15; }
+.connection-status { gap: 7px; color: #aab7a6; font-size: 11px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #839080; box-shadow: 0 0 0 3px rgba(131, 144, 128, 0.12); }
+.connection-status.is-connected { color: #c9efbc; }
+.connection-status.is-connected .status-dot { background: #8fe27c; box-shadow: 0 0 0 3px rgba(143, 226, 124, 0.14); }
+.connection-status.has-error { color: #ffb6a8; }
+.connection-status.has-error .status-dot { background: #f47e69; }
+
+.pairing-card {
+    padding: 15px;
+    border: 1px solid rgba(215, 228, 205, 0.12);
+    border-radius: 17px;
+    background: rgba(25, 37, 27, 0.86);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+.pairing-card label { display: block; margin-bottom: 8px; color: #e6ecdf; font-size: 12px; font-weight: 700; }
+.pairing-row { gap: 8px; }
+.pairing-row input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+    border: 1px solid rgba(216, 229, 205, 0.18);
+    border-radius: 11px;
+    outline: none;
+    background: #0e1710;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+.pairing-row input:focus { border-color: #dbbf6d; box-shadow: 0 0 0 3px rgba(219, 191, 109, 0.13); }
+.pairing-row input::placeholder { color: #718071; font-size: 11px; letter-spacing: 0.08em; }
+.connect-button, .disconnect-button {
+    min-height: 46px;
+    padding: 0 17px;
+    border: 0;
+    border-radius: 11px;
+    background: #e6c96f;
+    color: #172117;
+    font-size: 13px;
+    font-weight: 900;
+}
+.pairing-card p { margin: 9px 0 0; color: #a2b09c; font-size: 11px; line-height: 1.45; }
+.pairing-card strong { color: #e9d48f; }
+
+.controller-panel[hidden] { display: none; }
+.controller-panel { padding-top: 12px; }
+.game-status {
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    border: 1px solid rgba(215, 228, 205, 0.1);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #aab8a5;
+    font-size: 10px;
+}
+.game-status strong { color: #e9f4e4; font-size: 11px; text-transform: uppercase; }
+#shot-status { text-align: right; }
+
+.play-controls { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 13px; }
+.movement-section, .action-section, .shot-section {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid rgba(215, 228, 205, 0.1);
+    border-radius: 16px;
+    background: rgba(25, 37, 27, 0.8);
+}
+h2 { margin: 0; color: #bac8b3; font-size: 9px; font-weight: 900; letter-spacing: 0.16em; }
+.movement-section h2, .action-section h2 { margin-bottom: 10px; }
+.movement-section > p { margin: 7px 0 0; color: #81907d; font-size: 10px; text-align: center; }
+.move-stick {
+    position: relative;
+    width: min(100%, 168px);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border: 1px solid rgba(210, 224, 199, 0.18);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(193, 212, 177, 0.08) 0 30%, transparent 31%),
+        radial-gradient(circle, #26382a, #17231a 72%);
+    box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.24), 0 5px 15px rgba(0, 0, 0, 0.13);
+    touch-action: none;
+}
+.stick-arrow { position: absolute; z-index: 1; color: rgba(218, 228, 212, 0.68); font-size: 16px; pointer-events: none; }
+.stick-up { top: 8px; left: 50%; transform: translateX(-50%); }
+.stick-right { top: 50%; right: 9px; transform: translateY(-50%); }
+.stick-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.stick-left { top: 50%; left: 9px; transform: translateY(-50%); }
+.stick-thumb {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 42%;
+    height: 42%;
+    border: 1px solid rgba(234, 239, 222, 0.34);
+    border-radius: 50%;
+    background: linear-gradient(145deg, #51684c, #293e2c);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transform: translate(calc(-50% + var(--stick-x, 0px)), calc(-50% + var(--stick-y, 0px)));
+    pointer-events: none;
+}
+.move-stick.is-pressed .stick-thumb { background: linear-gradient(145deg, #6c895f, #38533b); }
+
+.action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.control-button {
+    display: flex;
+    min-height: 65px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 1px solid rgba(219, 229, 210, 0.16);
+    border-radius: 13px;
+    background: linear-gradient(145deg, #354937, #202f23);
+    box-shadow: 0 4px 0 #111b13;
+    font-size: 24px;
+    touch-action: none;
+}
+.control-button span { color: #bac8b3; font-size: 8px; font-weight: 900; letter-spacing: 0.12em; }
+.control-button.attack { border-color: rgba(223, 173, 120, 0.42); }
+.control-button.jump { background: linear-gradient(145deg, #d8c778, #9f9e59); color: #1d2819; }
+.control-button.jump span { color: #26301d; }
+.control-button.special { border-color: rgba(161, 206, 132, 0.42); }
+.control-button.golf { background: linear-gradient(145deg, #47774b, #29462d); }
+.control-button.is-pressed { transform: translateY(3px); box-shadow: 0 1px 0 #111b13; }
+.cycle-button {
+    display: flex;
+    width: 100%;
+    min-height: 35px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 9px;
+    border: 1px solid rgba(219, 229, 210, 0.12);
+    border-radius: 10px;
+    background: rgba(10, 17, 11, 0.52);
+    color: #e5d28f;
+    font-size: 15px;
+    font-weight: 800;
+}
+.cycle-button span { color: #a8b69f; font-size: 10px; font-weight: 600; }
+
+.shot-section { margin-top: 13px; }
+.section-title { justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.section-title > span { color: #84937e; font-size: 9px; }
+.shot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.shot-button {
+    display: grid;
+    min-height: 57px;
+    place-content: center;
+    gap: 2px;
+    border: 1px solid rgba(219, 229, 210, 0.12);
+    border-radius: 11px;
+    background: #18251a;
+}
+.shot-button > span { font-size: 18px; }
+.shot-button small { color: #a8b69f; font-size: 8px; font-weight: 900; letter-spacing: 0.08em; }
+.shot-button.is-selected { border-color: #e4c96f; background: rgba(177, 144, 52, 0.16); box-shadow: 0 0 0 1px rgba(228, 201, 111, 0.16); }
+
+.system-controls { justify-content: space-between; gap: 7px; margin-top: 13px; }
+.system-button {
+    display: flex;
+    min-width: 0;
+    min-height: 42px;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border: 1px solid rgba(219, 229, 210, 0.11);
+    border-radius: 10px;
+    background: rgba(25, 37, 27, 0.82);
+    color: #e5ebdf;
+    font-size: 15px;
+    font-weight: 900;
+}
+.system-button span { color: #9baa94; font-size: 7px; letter-spacing: 0.06em; }
+.confirm-button { border-color: rgba(228, 201, 111, 0.26); color: #e4c96f; }
+.disconnect-button {
+    display: block;
+    min-height: 35px;
+    margin: 12px auto 0;
+    padding: 0 12px;
+    border: 1px solid rgba(222, 151, 137, 0.22);
+    background: transparent;
+    color: #d39a8b;
+    font-size: 10px;
+}
+
+button:disabled { opacity: 0.42; }
+@media (max-width: 360px) {
+    .controller-shell { padding-right: 11px; padding-left: 11px; }
+    .play-controls { gap: 8px; }
+    .movement-section, .action-section, .shot-section { padding: 9px; }
+    .move-stick { width: min(100%, 146px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+    .controller-shell { width: min(100%, 820px); padding: 8px 12px; }
+    .topbar { margin-bottom: 7px; }
+    .brand-mark { width: 34px; height: 34px; }
+    .pairing-card { padding: 9px 12px; }
+    .controller-panel { padding-top: 5px; }
+    .game-status { margin-bottom: 8px; padding: 7px 10px; }
+    .play-controls { grid-template-columns: 0.8fr 1.2fr; }
+    .movement-section, .action-section { padding: 8px; }
+    .move-stick { width: min(100%, 118px); }
+    .control-button { min-height: 50px; }
+    .shot-section { margin-top: 8px; }
+    .shot-button { min-height: 41px; }
+    .system-controls { margin-top: 8px; }
+    .disconnect-button { margin-top: 6px; }
+}

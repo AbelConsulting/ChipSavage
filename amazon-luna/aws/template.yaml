@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Chip Savage Amazon Luna phone-controller WebSocket relay
+
+Parameters:
+  StageName:
+    Type: String
+    Default: prod
+    AllowedPattern: "^[A-Za-z0-9_-]+$"
+
+Resources:
+  ControllerApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: ChipSavagePhoneController
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: "$request.body.action"
+
+  ControllerTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ExpiresAt
+        Enabled: true
+
+  RelayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Timeout: 10
+      MemorySize: 256
+      Environment:
+        Variables:
+          CONTROLLER_TABLE_NAME: !Ref ControllerTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+              Resource: !GetAtt ControllerTable.Arn
+            - Effect: Allow
+              Action:
+                - execute-api:ManageConnections
+              Resource: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ControllerApi}/${StageName}/POST/@connections/*"
+
+  RelayIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ControllerApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${RelayFunction.Arn}/invocations"
+      PayloadFormatVersion: "1.0"
+
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: "$connect"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: "$disconnect"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  HostCreateRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: hostCreate
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  JoinRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: join
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  InputRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: input
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  ReleaseAllRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: releaseAll
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  SelectShotRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: selectShot
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  ControlRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: control
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  StatusRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: status
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ControllerApi
+      RouteKey: "$default"
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${RelayIntegration}"
+
+  ControllerStage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn:
+      - ConnectRoute
+      - DisconnectRoute
+      - HostCreateRoute
+      - JoinRoute
+      - InputRoute
+      - ReleaseAllRoute
+      - SelectShotRoute
+      - ControlRoute
+      - StatusRoute
+      - DefaultRoute
+    Properties:
+      ApiId: !Ref ControllerApi
+      StageName: !Ref StageName
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 60
+        ThrottlingRateLimit: 30
+
+  RelayInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RelayFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ControllerApi}/*"
+
+Outputs:
+  WebSocketUrl:
+    Description: Set LUNA_CONTROLLER_WS_URL to this URL before building the Luna site
+    Value: !Sub "wss://${ControllerApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${StageName}"
+  ControllerTableName:
+    Value: !Ref ControllerTable

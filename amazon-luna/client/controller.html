@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101812">
+    <meta name="color-scheme" content="dark">
+    <title>Chip Savage Phone Controller</title>
+    <link rel="stylesheet" href="luna/controller.css">
+    <script src="luna/controller-config.js" defer></script>
+    <script src="luna/controller.js" defer></script>
+</head>
+<body>
+    <main class="controller-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">CS</span>
+                <div>
+                    <p class="eyebrow">CHIP SAVAGE</p>
+                    <h1>Phone controller</h1>
+                </div>
+            </div>
+            <div id="connection-status" class="connection-status" role="status" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="connection-label">Not connected</span>
+            </div>
+        </header>
+
+        <form id="pairing-form" class="pairing-card">
+            <label for="pairing-code">TV pairing code</label>
+            <div class="pairing-row">
+                <input id="pairing-code" name="code" inputmode="text" autocomplete="one-time-code"
+                       autocapitalize="characters" maxlength="8" minlength="8" placeholder="8 LETTERS / NUMBERS"
+                       aria-describedby="pairing-help" required>
+                <button class="connect-button" type="submit">Connect</button>
+            </div>
+            <p id="pairing-help">On the TV, choose <strong>Phone controller</strong> to show a code.</p>
+        </form>
+
+        <section id="controller-panel" class="controller-panel" aria-label="Game controls" hidden>
+            <div class="game-status">
+                <span>TV game</span>
+                <strong id="game-state">Waiting for game</strong>
+                <span id="shot-status">Shot: Stun · Ammo: —</span>
+            </div>
+
+            <div class="play-controls">
+                <section class="movement-section" aria-label="Movement">
+                    <h2>MOVE</h2>
+                    <div id="move-stick" class="move-stick" role="group" aria-label="Move and climb">
+                        <span class="stick-arrow stick-up" aria-hidden="true">↑</span>
+                        <span class="stick-arrow stick-right" aria-hidden="true">→</span>
+                        <span class="stick-arrow stick-down" aria-hidden="true">↓</span>
+                        <span class="stick-arrow stick-left" aria-hidden="true">←</span>
+                        <span class="stick-thumb" aria-hidden="true"></span>
+                    </div>
+                    <p>Move · climb</p>
+                </section>
+
+                <section class="action-section" aria-label="Actions">
+                    <h2>ACTIONS</h2>
+                    <div class="action-grid">
+                        <button class="control-button attack" data-key="x" aria-label="Punch">🥊<span>PUNCH</span></button>
+                        <button class="control-button jump" data-key=" " aria-label="Jump">⤴<span>JUMP</span></button>
+                        <button class="control-button special" data-key="z" aria-label="Kick">🦵<span>KICK</span></button>
+                        <button class="control-button golf" data-key="c" aria-label="Fire selected golf shot">⛳<span>FIRE</span></button>
+                    </div>
+                    <button class="cycle-button" data-key="v" aria-label="Cycle selected golf shot">↻ <span>Change shot</span></button>
+                </section>
+            </div>
+
+            <section class="shot-section" aria-label="Choose golf shot">
+                <div class="section-title">
+                    <h2>SHOT TYPE</h2>
+                    <span>Choose, then FIRE</span>
+                </div>
+                <div class="shot-grid">
+                    <button class="shot-button" data-shot="gold" aria-label="Select Stun shot"><span>⚡</span><small>STUN</small></button>
+                    <button class="shot-button" data-shot="fireball" aria-label="Select Fireball shot"><span>🔥</span><small>FIRE</small></button>
+                    <button class="shot-button" data-shot="hookshot" aria-label="Select Hookshot"><span>⚓</span><small>HOOK</small></button>
+                    <button class="shot-button" data-shot="bomb" aria-label="Select Bomb shot"><span>💣</span><small>BOMB</small></button>
+                </div>
+            </section>
+
+            <nav class="system-controls" aria-label="Game menu controls">
+                <button class="system-button" data-control="pause">Ⅱ <span>PAUSE</span></button>
+                <button class="system-button confirm-button" data-control="confirm">A <span>PLAY / SELECT</span></button>
+                <button class="system-button" data-control="restart">↻ <span>RESTART</span></button>
+                <button class="system-button" data-control="menu">⌂ <span>MENU</span></button>
+            </nav>
+
+            <button id="disconnect-button" class="disconnect-button" type="button">Disconnect controller</button>
+        </section>
+    </main>
+</body>
+</html>

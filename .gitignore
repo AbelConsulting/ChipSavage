@@ -9,3 +9,7 @@ key.properties
 
 # Installed dependencies
 node_modules/
+
+# Generated Amazon Luna static export
+/amazon-luna/build/
+/.aws-sam/

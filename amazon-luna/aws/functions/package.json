@@ -1,0 +1,11 @@
+{
+  "name": "chip-savage-luna-controller-relay",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AWS Lambda dependencies for the Chip Savage Luna phone-controller relay",
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.0.0",
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0"
+  }
+}

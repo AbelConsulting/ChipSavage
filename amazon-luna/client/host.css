@@ -1,0 +1,78 @@
+#luna-phone-controller {
+    position: fixed;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 12000;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid rgba(243, 219, 136, 0.6);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #324c34, #18271b);
+    color: #f3d982;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+    font: 800 11px/1 "Segoe UI", sans-serif;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+}
+
+#luna-pair-dialog[hidden] { display: none; }
+#luna-pair-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 12001;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(3, 8, 4, 0.82);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #f5f7f2;
+}
+.luna-pair-card {
+    position: relative;
+    width: min(100%, 430px);
+    padding: 28px;
+    border: 1px solid rgba(227, 210, 145, 0.28);
+    border-radius: 20px;
+    background: radial-gradient(ellipse at 50% 0, rgba(89, 128, 79, 0.24), transparent 60%), #142018;
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.52);
+}
+.luna-pair-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #dce5d6;
+    font-size: 24px;
+    cursor: pointer;
+}
+.luna-pair-eyebrow { margin: 0 0 7px; color: #c1cdad; font-size: 9px; font-weight: 900; letter-spacing: 0.18em; }
+.luna-pair-card h2 { margin: 0; color: #f3f6ed; font-size: 24px; }
+.luna-pair-copy { max-width: 290px; margin: 11px auto 16px; color: #b2c0ad; font-size: 13px; line-height: 1.5; }
+.luna-pair-code {
+    margin: 10px 0 4px;
+    color: #efd77c;
+    font: 900 clamp(34px, 8vw, 48px)/1.2 ui-monospace, Consolas, monospace;
+    letter-spacing: 0.16em;
+    overflow-wrap: anywhere;
+}
+.luna-pair-status { min-height: 20px; margin: 8px 0; color: #bed0b6; font-size: 12px; }
+.luna-pair-link { display: inline-block; margin: 4px 0 16px; color: #d8e6c6; font-size: 12px; }
+.luna-pair-connect, .luna-pair-disconnect {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: 11px;
+    background: #e6c96f;
+    color: #172117;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+}
+.luna-pair-disconnect { border: 1px solid rgba(225, 160, 143, 0.3); background: transparent; color: #d69a88; }
+.luna-pair-connect[hidden], .luna-pair-disconnect[hidden] { display: none; }
