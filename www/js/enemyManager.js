@@ -8,6 +8,10 @@
  * Enemy manager - spawning and management
  */
 
+const CAMPAIGN_SPAWN_EDGE_BUFFER = 1000;
+const CAMPAIGN_SPAWN_MIN_PLAYER_DISTANCE = 700;
+const CAMPAIGN_SPAWN_MAX_PLAYER_DISTANCE = 2200;
+
 class EnemyManager {
     constructor(audioManager = null, itemManager = null) {
         this.audioManager = audioManager;
@@ -140,24 +144,45 @@ class EnemyManager {
         return boss;
     }
 
-    spawnEnemy(level) {
+    spawnEnemy(level, player = null) {
         if (this.enemies.length >= this.maxEnemies) {
             return;
         }
 
-        // Choose spawn point: prefer level.spawnPoints if provided
         let sx = null;
         let sy = null;
         try {
-            if (level && Array.isArray(level.spawnPoints) && level.spawnPoints.length > 0) {
+            const hasExitGate = level && level.completionConfig &&
+                typeof level.completionConfig.exitX === 'number';
+            if (hasExitGate) {
+                const spawnEndX = typeof level.completionConfig.bossTriggerX === 'number'
+                    ? Math.min(level.completionConfig.exitX, level.completionConfig.bossTriggerX)
+                    : level.completionConfig.exitX;
+                let spawnPoints = (Array.isArray(level.spawnPoints) ? level.spawnPoints : []).filter(sp =>
+                    sp && typeof sp.x === 'number' &&
+                    sp.x >= CAMPAIGN_SPAWN_EDGE_BUFFER &&
+                    sp.x <= spawnEndX - CAMPAIGN_SPAWN_EDGE_BUFFER
+                );
+
+                if (player && typeof player.x === 'number' && Number.isFinite(player.x)) {
+                    const playerX = player.x + (typeof player.width === 'number' ? player.width / 2 : 0);
+                    spawnPoints = spawnPoints.filter(sp => {
+                        const distance = Math.abs(sp.x - playerX);
+                        return distance >= CAMPAIGN_SPAWN_MIN_PLAYER_DISTANCE &&
+                            distance <= CAMPAIGN_SPAWN_MAX_PLAYER_DISTANCE;
+                    });
+                }
+
+                if (spawnPoints.length === 0) return;
+                const sp = spawnPoints[Utils.randomInt(0, spawnPoints.length - 1)];
+                sx = sp.x;
+                sy = (typeof sp.y === 'number') ? sp.y : (300 + Utils.randomInt(-50, 50));
+            } else if (level && Array.isArray(level.spawnPoints) && level.spawnPoints.length > 0) {
                 const sp = level.spawnPoints[Utils.randomInt(0, level.spawnPoints.length - 1)];
-                // sp.x can be 'left'|'right' or a number
                 if (typeof sp.x === 'string') {
                     if (sp.x === 'left') sx = -50;
                     else if (sp.x === 'right') sx = level.width + 50;
-                } else if (typeof sp.x === 'number') {
-                    sx = sp.x;
-                }
+                } else if (typeof sp.x === 'number') sx = sp.x;
                 sy = (typeof sp.y === 'number') ? sp.y : (300 + Utils.randomInt(-50, 50));
             }
         } catch (e) { __err('enemyManager:spawn', e); }
@@ -224,7 +249,7 @@ class EnemyManager {
         this.spawnTimer += dt;
         if (this.spawningEnabled && this.spawnTimer >= this.spawnInterval) {
             this.spawnTimer = 0;
-            this.spawnEnemy(level);
+            this.spawnEnemy(level, player);
         }
 
         // Track explosions that happen this frame (for AoE damage)

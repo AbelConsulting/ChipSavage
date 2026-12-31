@@ -31,10 +31,7 @@ const LEVEL_CONFIGS = [
             { x: 8600, y: 300 },
             { x: 9200, y: 300 },
             { x: 10800, y: 300 },
-            { x: 11600, y: 300 },
-            { x: 12400, y: 300 },
-            { x: 'right', y: 300 },
-            { x: 'left', y: 300 } 
+            { x: 11600, y: 300 }
         ],
         platforms: [
             // --- Ground spine with forced traversal breaks ---
@@ -243,15 +240,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_1',
         music: ['forest_theme', 'gameplay'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 640, y: 300 },
-            { x: 1220, y: 300 },
-            { x: 1850, y: 300 },
-            { x: 2520, y: 300 },
-            { x: 3050, y: 300 },
-            { x: 3720, y: 300 },
-            { x: 4300, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 3300, y: 300 }
         ],
         platforms: [
             // Ground lane with stepped pockets
@@ -316,15 +307,12 @@ const LEVEL_CONFIGS = [
         background: 'bg_2',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [ 
-            { x: 'right', y: 300 },
-            { x: 900, y: 300 },
             { x: 2100, y: 300 },
             { x: 3400, y: 260 },
             { x: 5000, y: 300 },
             { x: 6400, y: 240 },
             { x: 7900, y: 300 },
-            { x: 9400, y: 250 },
-            { x: 10800, y: 280 }
+            { x: 9400, y: 250 }
         ],
         platforms: [
             // Ground lanes with frequent breaks to force vertical movement
@@ -468,10 +456,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_2',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [
-            { x: 220, y: 300 },
-            { x: 1280, y: 300 },
-            { x: 2360, y: 290 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 1900, y: 300 },
+            { x: 2200, y: 290 }
         ],
         platforms: [
             // Ground lane with arena pockets
@@ -530,8 +517,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_3',
         music: ['gameplay', 'action_theme'],
         spawnPoints: [ 
-            { x: 'right', y: 300 }, 
-            { x: 'left', y: 300 },
             { x: 1500, y: 300 },
             { x: 3000, y: 300 },
             { x: 4500, y: 300 },
@@ -539,8 +524,7 @@ const LEVEL_CONFIGS = [
             { x: 7800, y: 300 },
             { x: 9300, y: 300 },
             { x: 11000, y: 300 },
-            { x: 12600, y: 300 },
-            { x: 14400, y: 300 }
+            { x: 12600, y: 300 }
         ],
         platforms: [
             { x: 0, y: 650, width: 3100, height: 40, type: 'static', tile: 'ground2_tile' },
@@ -691,8 +675,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_3',
         music: ['gameplay', 'action_theme'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2700, y: 300 }
         ],
         platforms: [
             { x: 0, y: 650, width: 4500, height: 40, type: 'static', tile: 'ground2_tile' },
@@ -736,8 +721,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_caves_crystal',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [ 
-            { x: 'right', y: 300 }, 
-            { x: 'left', y: 300 },
             { x: 1600, y: 300 },
             { x: 3200, y: 300 },
             { x: 4800, y: 300 },
@@ -853,8 +836,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_caves_crystal',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2700, y: 300 }
         ],
         platforms: [
             { x: 0, y: 640, width: 4500, height: 40, type: 'static', tile: 'ground2_tile' },
@@ -892,8 +876,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_cave_depths',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [ 
-            { x: 'right', y: 300 }, 
-            { x: 'left', y: 300 },
             { x: 1600, y: 300 },
             { x: 3200, y: 300 },
             { x: 4800, y: 300 },
@@ -1013,8 +995,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_cave_depths',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2700, y: 300 }
         ],
         platforms: [
             { x: 0, y: 630, width: 4500, height: 40, type: 'static', tile: 'ground2_tile' },
@@ -1052,7 +1035,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_neon',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [ 
-            { x: 'right', y: 300 }, 
             { x: 1000, y: 300 },
             { x: 2000, y: 300 },
             { x: 3000, y: 100 },
@@ -1163,8 +1145,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_neon',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2300, y: 300 }
         ],
         platforms: [
             { x: 0, y: 620, width: 4000, height: 40, type: 'static', tile: 'ground3_tile' },
@@ -1202,8 +1185,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_mountains',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [
-            { x: 'right', y: 300 },
-            { x: 'left', y: 300 },
             { x: 1600, y: 300 },
             { x: 3200, y: 300 },
             { x: 4800, y: 300 },
@@ -1321,8 +1302,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_mountains',
         music: ['cave_ambient', 'ambient_cave_loop', 'action_theme'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2900, y: 300 }
         ],
         platforms: [
             { x: 0, y: 610, width: 5000, height: 40, type: 'static', tile: 'ground2_tile' },
@@ -1361,8 +1343,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_alleyway',
         music: ['cave_ambient', 'ambient_cave_loop'],
         spawnPoints: [
-            { x: 'right', y: 300 },
-            { x: 'left', y: 300 },
             { x: 1600, y: 300 },
             { x: 3200, y: 300 },
             { x: 4800, y: 300 },
@@ -1491,8 +1471,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_alleyway',
         music: ['cave_ambient', 'ambient_cave_loop'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2900, y: 300 }
         ],
         platforms: [
             { x: 0, y: 600, width: 5000, height: 40, type: 'static', tile: 'ground3_tile' },
@@ -1531,7 +1512,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_space',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [
-            { x: 'right', y: 300 },
             { x: 1000, y: 300 },
             { x: 2000, y: 300 },
             { x: 3000, y: 100 },
@@ -1657,8 +1637,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_space',
         music: ['city_theme', 'action_theme', 'gameplay'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2300, y: 300 }
         ],
         platforms: [
             { x: 0, y: 590, width: 4000, height: 40, type: 'static', tile: 'ground3_tile' },
@@ -1696,7 +1677,6 @@ const LEVEL_CONFIGS = [
         background: 'bg_final',
         music: ['boss_theme', 'action_theme', 'city_theme'],
         spawnPoints: [
-            { x: 'right', y: 300 },
             { x: 1000, y: 300 },
             { x: 2000, y: 300 },
             { x: 3000, y: 100 },
@@ -1829,8 +1809,9 @@ const LEVEL_CONFIGS = [
         background: 'bg_final',
         music: ['action_theme', 'city_theme'],
         spawnPoints: [
-            { x: 200, y: 300 },
-            { x: 'right', y: 300 }
+            { x: 1100, y: 300 },
+            { x: 2200, y: 300 },
+            { x: 2900, y: 300 }
         ],
         platforms: [
             { x: 0, y: 580, width: 5000, height: 40, type: 'static', tile: 'ground3_tile' },
