@@ -152,7 +152,7 @@ test('a removed saved hole falls back to the saved index on replay', () => {
     assert.equal(reopened.save.load().campaign.unlockedLevelId, 'summit');
 });
 
-test('Tour Map launches unlocked holes without changing saved progression', () => {
+test('Tour Map and reset confirmations update saved progression correctly', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const start = html.indexOf('        try {', html.indexOf('// ── START MENU WIRING'));
     const end = html.indexOf("        } catch(e) { console.warn('Start menu wiring failed', e); }", start);
@@ -178,14 +178,21 @@ test('Tour Map launches unlocked holes without changing saved progression', () =
             append(...items) { this.children.push(...items); },
             appendChild(item) { this.children.push(item); },
             replaceChildren() { this.children = []; },
-            focus() { this.focused = true; }
+            focus() { this.focused = true; },
+            showModal() { this.open = true; },
+            close() { this.open = false; },
+            querySelector() { return null; }
         };
     }
     const elements = Object.fromEntries([
         'start-menu-overlay', 'menu-tour-overlay', 'menu-tour-btn',
         'menu-tour-back', 'menu-tour-list', 'menu-tour-summary',
-        'menu-scores-overlay', 'menu-scores-back', 'game-over-leaderboard-btn'
+        'menu-scores-overlay', 'menu-scores-back', 'game-over-leaderboard-btn',
+        'menu-continue-btn', 'reset-confirm-dialog', 'reset-confirm-description',
+        'reset-confirm-cancel', 'reset-confirm-accept', 'reset-progress-status',
+        'reset-achievements-btn', 'reset-campaign-btn'
     ].map(id => [id, element()]));
+    let achievementResets = 0;
     const context = vm.createContext({
         console,
         document: {
@@ -193,6 +200,7 @@ test('Tour Map launches unlocked holes without changing saved progression', () =
             createElement: () => element()
         },
         LocalSave: save,
+        Highscores: { resetAchievements: () => { achievementResets++; return true; } },
         LEVEL_CONFIGS: levels,
         gameReady: true,
         game: { startGame: index => launches.push(index) },
@@ -250,6 +258,31 @@ test('Tour Map launches unlocked holes without changing saved progression', () =
     elements['menu-scores-back'].click();
     assert.equal(elements['menu-scores-overlay'].style.display, 'none');
     assert.equal(elements['game-over-leaderboard-btn'].focused, true);
+
+    save.resetCampaign();
+    save.recordLevelCompletion('pine', 0, levels);
+    elements['reset-campaign-btn'].click();
+    assert.equal(elements['reset-confirm-dialog'].open, true);
+    assert.match(elements['reset-confirm-description'].textContent, /saved tour progress/i);
+    elements['reset-confirm-cancel'].click();
+    assert.equal(save.getContinueLevelIndex(levels), 1);
+    elements['reset-campaign-btn'].click();
+    elements['reset-confirm-accept'].click();
+    assert.equal(save.getContinueLevelIndex(levels), null);
+    assert.equal(elements['menu-continue-btn'].hidden, true);
+    assert.equal(elements['reset-progress-status'].textContent, 'Progress reset.');
+
+    elements['reset-achievements-btn'].click();
+    assert.match(elements['reset-confirm-description'].textContent, /local achievements/i);
+    elements['reset-confirm-cancel'].click();
+    assert.equal(achievementResets, 0);
+    elements['reset-achievements-btn'].click();
+    elements['reset-confirm-accept'].click();
+    assert.equal(achievementResets, 1);
+    context.Highscores.resetAchievements = () => false;
+    elements['reset-achievements-btn'].click();
+    elements['reset-confirm-accept'].click();
+    assert.match(elements['reset-progress-status'].textContent, /could not fully reset/i);
 });
 
 test('setting changes persist in the versioned save and restore legacy preferences', () => {
@@ -263,11 +296,25 @@ test('setting changes persist in the versioned save and restore legacy preferenc
     assert.equal(reopened.storage.get('chipsavage.storyEnabled'), '0');
 });
 
+test('resetting the campaign persists a fresh tour while retaining settings', () => {
+    const { save, storage } = load();
+    const levels = [{ id: 'pine' }, { id: 'desert' }];
+    save.updateSettings({ musicVolume: 84 });
+    save.recordLevelCompletion('pine', 0, levels);
+    assert.equal(save.resetCampaign(), true);
+    assert.equal(save.getContinueLevelIndex(levels), null);
+    assert.equal(save.getUnlockedLevelIndex(levels), 0);
+    const reopened = load(Object.fromEntries(storage));
+    assert.equal(reopened.save.getContinueLevelIndex(levels), null);
+    assert.equal(reopened.save.load().settings.musicVolume, 84);
+});
+
 test('local save preserves records created by a newer version', () => {
     const newerSave = JSON.stringify({ version: 2, marker: 'keep' });
     const { save, storage } = load({ [KEY]: newerSave });
 
     assert.equal(save.updateSettings({ musicVolume: 20 }), false);
+    assert.equal(save.resetCampaign(), false);
     assert.equal(storage.get(KEY), newerSave);
 });
 

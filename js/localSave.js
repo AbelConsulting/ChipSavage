@@ -195,6 +195,10 @@
         return JSON.parse(JSON.stringify(currentSave));
     }
 
+    function resetCampaign() {
+        return _writeRaw(_freshSave(currentSave.settings));
+    }
+
     function updateSettings(patch) {
         if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
             console.warn('[LocalSave] Settings update must be an object.');
@@ -292,6 +296,7 @@
 
     window.LocalSave = {
         load,
+        resetCampaign,
         updateSettings,
         recordLevelCompletion,
         getContinueLevelIndex,

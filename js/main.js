@@ -1003,6 +1003,8 @@ class GameApp {
         };
         const click = (id) => { const el = document.getElementById(id); if (el) el.click(); };
         try {
+            const resetDialog = document.getElementById('reset-confirm-dialog');
+            if (resetDialog && resetDialog.open) { click('reset-confirm-cancel'); return true; }
             const prompt = document.querySelector('.highscore-prompt-overlay');
             if (prompt) {
                 const skip = prompt.querySelector('.highscore-prompt-skip');

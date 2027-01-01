@@ -236,6 +236,27 @@
     catch(e){ console.warn('Failed to save achievements', e); return false; }
   }
 
+  function resetAchievements() {
+    const keys = [
+      ACHIEVEMENTS_KEY, 'achievements', 'totalIdolsCollected', 'fastestCompletion',
+      'chipsavage_totalRuns', 'chipsavage_totalEnemiesDefeated',
+      'chipsavage_totalBossesDefeated', 'chipsavage_totalPlayTime'
+    ];
+    try {
+      for (const key of keys) localStorage.removeItem(key);
+    } catch (error) {
+      console.warn('Failed to reset local achievements; some progress may have been cleared', error);
+      return false;
+    }
+    const legacy = window.game && window.game.achievements;
+    if (legacy) {
+      legacy.unlocked.clear();
+      for (const achievement of Object.values(legacy.achievements)) achievement.unlocked = false;
+      legacy.queue.length = 0;
+    }
+    return true;
+  }
+
   function checkAchievements(gameStats) {
     const achievements = loadAchievements();
     const newAchievements = [];
@@ -1147,6 +1168,7 @@
     getAchievementDefinitions,
     loadAchievements,
     saveAchievements,
+    resetAchievements,
     checkAchievements,
     renderAchievements,
     validateScore,

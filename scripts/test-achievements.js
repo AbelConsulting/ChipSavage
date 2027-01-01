@@ -14,7 +14,8 @@ function setup(values = {}) {
         console,
         localStorage: {
             getItem: key => storage.has(key) ? storage.get(key) : null,
-            setItem: (key, value) => storage.set(key, String(value))
+            setItem: (key, value) => storage.set(key, String(value)),
+            removeItem: key => storage.delete(key)
         },
         CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
         dispatchEvent: event => events.push(event),
@@ -30,6 +31,54 @@ function setup(values = {}) {
     const game = vm.runInContext('Object.create(Game.prototype)', context);
     return { context, game, storage, events, achievements: () => JSON.parse(storage.get(achievementKey) || '{}') };
 }
+
+test('resetting local achievements clears lifetime progress without changing other data', () => {
+    const keys = [achievementKey, 'achievements', 'totalIdolsCollected', 'fastestCompletion',
+        'chipsavage_totalRuns', 'chipsavage_totalEnemiesDefeated',
+        'chipsavage_totalBossesDefeated', 'chipsavage_totalPlayTime'];
+    const { context, storage } = setup(Object.fromEntries([
+        ...keys.map(key => [key, '123']), ['chipsavage_local_save_v1', 'save'], ['scores', 'scores']
+    ]));
+    const legacy = { unlocked: new Set(['first']), achievements: { first: { unlocked: true } }, queue: [{}] };
+    context.game = { achievements: legacy };
+    assert.equal(context.Highscores.resetAchievements(), true);
+    for (const key of keys) assert.equal(storage.has(key), false, key);
+    assert.equal(storage.get('chipsavage_local_save_v1'), 'save');
+    assert.equal(storage.get('scores'), 'scores');
+    assert.equal(legacy.unlocked.size, 0);
+    assert.equal(legacy.achievements.first.unlocked, false);
+    assert.equal(legacy.queue.length, 0);
+    assert.equal(context.Highscores.checkAchievements({ totalEnemiesDefeated: 0 }).length, 0);
+});
+
+test('achievement reset reports storage failures', () => {
+    const { context } = setup();
+    const warnings = [];
+    context.console = { warn: (...args) => warnings.push(args) };
+    context.localStorage.removeItem = () => { throw new Error('storage unavailable'); };
+    assert.equal(context.Highscores.resetAchievements(), false);
+    assert.equal(warnings.length, 1);
+});
+
+test('Android back cancels a reset confirmation before leaving settings', () => {
+    const clicked = [];
+    const elements = {
+        'reset-confirm-dialog': { open: true },
+        'reset-confirm-cancel': { click: () => clicked.push('cancel') },
+        'menu-settings-overlay': { getClientRects: () => [{}] },
+        'menu-settings-back': { click: () => clicked.push('settings') }
+    };
+    const context = vm.createContext({
+        window: { addEventListener() {} },
+        document: { getElementById: id => elements[id] || null, querySelector: () => null },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        console
+    });
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'main.js'), 'utf8') +
+        '\nglobalThis.app = Object.create(GameApp.prototype);', context);
+    assert.equal(context.app._handleNativeBack(), true);
+    assert.deepEqual(clicked, ['cancel']);
+});
 
 test('a victorious round records lifetime totals once and unlocks cross-run achievements', () => {
     const { context, game, storage, events, achievements } = setup({

@@ -847,6 +847,9 @@
         }
         #menu-scores-overlay[hidden], #menu-info-overlay[hidden], #menu-settings-overlay[hidden], #menu-achievements-overlay[hidden], #menu-howtoplay-overlay[hidden], #menu-tour-overlay[hidden] { display: none; }
         #menu-tour-overlay .menu-sub-panel { width: min(700px, 90vw); box-sizing: border-box; }
+        #reset-confirm-dialog { box-sizing: border-box; color: #fff; margin: auto; }
+        #reset-confirm-dialog:not([open]) { display: none; }
+        #reset-confirm-dialog::backdrop { background: rgba(0,0,0,0.8); }
         .achievements-container { display: grid; gap: 8px; }
         .achievement-entry { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); color: #b7c0ca; }
         .achievement-entry.unlocked { border-color: rgba(255,210,70,0.55); background: rgba(255,200,40,0.09); color: #fff; }
@@ -1050,11 +1053,21 @@
                         <p id="character-selection-status" role="status" aria-live="polite">All characters are available.</p>
                     </section>
                     <button id="menu-achievements-btn" class="menu-btn">🏅 View Achievements</button>
+                    <button id="reset-achievements-btn" type="button" class="menu-btn">Reset Local Achievements</button>
+                    <button id="reset-campaign-btn" type="button" class="menu-btn">Reset Saved Tour Progress</button>
+                    <p id="reset-progress-status" role="status" aria-live="polite"></p>
                     <button id="reset-tutorial-btn" class="menu-btn">💡 Replay Caddie Tips</button>
                     <nav class="legal-links" aria-label="Clubhouse legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav>
                     <button id="menu-settings-back" class="menu-btn menu-btn--primary">← BACK</button>
                 </div>
             </div>
+
+            <dialog id="reset-confirm-dialog" class="menu-sub-panel" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description">
+                <h2 id="reset-confirm-title">Are you sure?</h2>
+                <p id="reset-confirm-description"></p>
+                <button id="reset-confirm-cancel" type="button" class="menu-btn menu-btn--primary" autofocus>Cancel</button>
+                <button id="reset-confirm-accept" type="button" class="menu-btn">Yes, reset progress</button>
+            </dialog>
 
             <div id="menu-achievements-overlay" hidden>
                 <section class="menu-sub-panel" aria-labelledby="menu-achievements-title">
@@ -1133,11 +1146,11 @@
 
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
-    <script src="js/localSave.js?v=1.0.36-save1"></script>
-    <script src="js/config.js?v=1.0.36"></script>
+    <script src="js/localSave.js?v=1.0.37"></script>
+    <script src="js/config.js?v=1.0.37"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
-    <script src="js/highscores.js?v=1.0.36-nav1" type="module"></script>
+    <script src="js/highscores.js?v=1.0.37" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
     <script src="js/spriteLoader.js?v=1.0.31"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
@@ -1149,13 +1162,13 @@
     <script src="js/enemy.js?v=1.0.34"></script>
     <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.36-record1"></script>
+    <script src="js/ui.js?v=1.0.37"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.36-record1"></script>
+    <script src="js/game.js?v=1.0.37"></script>
     <script src="js/skinManager.js?v=1.0.34"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.36-nav1" type="module"></script>
+    <script src="js/main.js?v=1.0.37" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1791,6 +1804,38 @@
                 });
             }
             if (settingsBack) settingsBack.addEventListener('click', () => showStart());
+
+            const resetDialog = document.getElementById('reset-confirm-dialog');
+            const resetDescription = document.getElementById('reset-confirm-description');
+            const resetStatus = document.getElementById('reset-progress-status');
+            const resetCancel = document.getElementById('reset-confirm-cancel');
+            const resetAccept = document.getElementById('reset-confirm-accept');
+            let resetAction = null;
+            const wireReset = (id, description, action) => {
+                const button = document.getElementById(id);
+                if (!button || !resetDialog || !resetDescription || !resetCancel || !resetAccept) return;
+                button.addEventListener('click', () => {
+                    resetDescription.textContent = description;
+                    if (resetStatus) resetStatus.textContent = '';
+                    resetAction = action;
+                    resetDialog.showModal();
+                });
+            };
+            wireReset('reset-achievements-btn',
+                'Reset all local achievements and lifetime achievement progress? This cannot be undone. Platform achievements and leaderboards are not affected.',
+                () => window.Highscores && Highscores.resetAchievements());
+            wireReset('reset-campaign-btn',
+                'Reset all saved tour progress? This cannot be undone. Achievements, settings, and leaderboards are not affected.',
+                () => window.LocalSave && LocalSave.resetCampaign());
+            if (resetCancel && resetDialog) resetCancel.addEventListener('click', () => resetDialog.close());
+            if (resetAccept && resetDialog) resetAccept.addEventListener('click', () => {
+                const success = resetAction && resetAction();
+                if (success) refreshContinueButton();
+                if (resetStatus) resetStatus.textContent = success
+                    ? 'Progress reset.'
+                    : 'Could not fully reset progress. Some data may already have been cleared.';
+                resetDialog.close();
+            });
 
             const achievementsBtn = document.getElementById('menu-achievements-btn');
             const achievementsBack = document.getElementById('menu-achievements-back');
