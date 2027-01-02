@@ -264,6 +264,12 @@
             box-shadow: inset 0 0 7px var(--touch-glow);
             pointer-events: none;
         }
+        .touch-icon {
+            position: relative;
+            width: 76%; height: 76%;
+            pointer-events: none;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+        }
         #actions .touch-btn.is-pressed {
             border-color: rgba(255, 245, 195, 0.98);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 0 0 2px var(--touch-glow), 0 0 16px var(--touch-glow-strong), 0 5px 15px rgba(0, 0, 0, 0.42);
@@ -1122,20 +1128,20 @@
                     <button class="touch-btn touch-btn--restart" id="btn-restart" style="display:none;" aria-label="Restart">↺</button>
                 </div>
                 <div id="actions" class="control-group">
-                    <button class="touch-btn touch-btn--attack"  id="btn-attack"  aria-label="Punch" title="Punch">🥊</button>
-                    <button class="touch-btn touch-btn--jump"    id="btn-jump"    aria-label="Jump" title="Jump">⤴</button>
-                    <button class="touch-btn touch-btn--special" id="btn-special" aria-label="Kick" title="Kick">🦵</button>
+                    <button class="touch-btn touch-btn--attack"  id="btn-attack"  aria-label="Punch" title="Punch"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#punch"></use></svg></button>
+                    <button class="touch-btn touch-btn--jump"    id="btn-jump"    aria-label="Jump" title="Jump"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#jump"></use></svg></button>
+                    <button class="touch-btn touch-btn--special" id="btn-special" aria-label="Kick" title="Kick"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#kick"></use></svg></button>
                     <button class="touch-btn touch-btn--shot-cycle" id="btn-shot-cycle" aria-label="Change golf shot">🟡</button>
-                    <button class="touch-btn touch-btn--golf" id="btn-skunk" data-ammo="0" aria-label="Fire Stun shot">⚡</button>
+                    <button class="touch-btn touch-btn--golf" id="btn-skunk" data-ammo="0" aria-label="Fire Stun shot"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use id="touch-shot-icon" href="assets/sprites/ui/touch-controls.svg#gold"></use></svg></button>
                 </div>
             </div>
 
             <div id="shot-ability-tray" role="toolbar" aria-label="Golf shot abilities">
                 <div class="shot-ability-buttons">
-                    <button class="shot-ability-btn" data-shot="gold" aria-label="Stun shot" title="Stun: damages and disables rivals, breaks shock walls">⚡</button>
-                    <button class="shot-ability-btn" data-shot="fireball" aria-label="Fireball shot" title="Fireball: heavily damages and burns rivals, breaks vine walls">🔥</button>
-                    <button class="shot-ability-btn" data-shot="hookshot" aria-label="Hookshot" title="Hookshot: grapple toward rivals and anchor rings">⚓</button>
-                    <button class="shot-ability-btn" data-shot="bomb" aria-label="Bomb shot" title="Bomb: area damage and breaks rock walls">💣</button>
+                    <button class="shot-ability-btn" data-shot="gold" aria-label="Stun shot" title="Stun: damages and disables rivals, breaks shock walls"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#gold"></use></svg></button>
+                    <button class="shot-ability-btn" data-shot="fireball" aria-label="Fireball shot" title="Fireball: heavily damages and burns rivals, breaks vine walls"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#fireball"></use></svg></button>
+                    <button class="shot-ability-btn" data-shot="hookshot" aria-label="Hookshot" title="Hookshot: grapple toward rivals and anchor rings"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#hookshot"></use></svg></button>
+                    <button class="shot-ability-btn" data-shot="bomb" aria-label="Bomb shot" title="Bomb: area damage and breaks rock walls"><svg class="touch-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/sprites/ui/touch-controls.svg#bomb"></use></svg></button>
                 </div>
                 <span id="shot-ability-name" aria-live="polite">Stun</span>
             </div>
@@ -1146,11 +1152,11 @@
 
     <!-- ── SCRIPTS ── -->
     <script src="js/errorHandler.js?v=1.0.0"></script>
-    <script src="js/localSave.js?v=1.0.37"></script>
-    <script src="js/config.js?v=1.0.37"></script>
+    <script src="js/localSave.js?v=1.0.38"></script>
+    <script src="js/config.js?v=1.0.38"></script>
     <script src="js/analytics.js?v=1.0.0"></script>
     <script src="js/utils.js?v=1.0.0"></script>
-    <script src="js/highscores.js?v=1.0.37" type="module"></script>
+    <script src="js/highscores.js?v=1.0.38" type="module"></script>
     <script src="js/playGames.js?v=1.0.0"></script>
     <script src="js/spriteLoader.js?v=1.0.31"></script>
     <script src="js/audioManager.js?v=1.0.0"></script>
@@ -1162,13 +1168,13 @@
     <script src="js/enemy.js?v=1.0.34"></script>
     <script src="js/enemyManager.js?v=1.0.29"></script>
     <script src="js/itemManager.js?v=1.0.0"></script>
-    <script src="js/ui.js?v=1.0.37"></script>
+    <script src="js/ui.js?v=1.0.38"></script>
     <script src="js/achievements.js?v=1.0.0"></script>
     <script src="js/tutorialHints.js?v=1.0.0"></script>
-    <script src="js/game.js?v=1.0.37"></script>
+    <script src="js/game.js?v=1.0.38"></script>
     <script src="js/skinManager.js?v=1.0.34"></script>
     <script src="js/goldenSkin.js?v=1.0.31"></script>
-    <script src="js/main.js?v=1.0.37" type="module"></script>
+    <script src="js/main.js?v=1.0.38" type="module"></script>
 
     <script>
     // ── UTILITY HELPERS ──────────────────────────────────────────────────────
@@ -1427,7 +1433,12 @@
                 const names = { gold: 'Stun', fireball: 'Fireball', hookshot: 'Hookshot', bomb: 'Bomb' };
                 cycleBtn.textContent = icons[shot] || '↻';
                 cycleBtn.setAttribute('aria-label', `Change golf shot. Selected: ${names[shot] || shot}`);
-                btn.textContent = icons[shot] || '⛳';
+                const shotIcon = document.getElementById('touch-shot-icon');
+                if (shotIcon) {
+                    const sprite = Object.prototype.hasOwnProperty.call(icons, shot) ? shot : 'gold';
+                    const href = `assets/sprites/ui/touch-controls.svg#${sprite}`;
+                    if (shotIcon.getAttribute('href') !== href) shotIcon.setAttribute('href', href);
+                }
                 btn.dataset.ammo = String(Math.max(0, player.golfAmmo || 0));
                 btn.setAttribute('aria-label', `Fire ${names[shot] || shot} shot. ${Math.max(0, player.golfAmmo || 0)} remaining`);
                 document.querySelectorAll('.shot-ability-btn').forEach((abilityButton) => {

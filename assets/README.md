@@ -128,6 +128,7 @@ Climbable ladders and vines are drawn by the level renderer, not from platform t
 |---|---|
 | `heart.png` | Life indicator in HUD |
 | `hud_icons.png` | Optional sprite sheet for HUD elements |
+| `touch-controls.svg` | Vector symbols for the touch action buttons and golf-shot selector |
 
 ---
 

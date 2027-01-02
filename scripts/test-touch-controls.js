@@ -174,3 +174,62 @@ test('controls ignore presses outside gameplay and disabled fire presses', () =>
     send('btn-skunk', 'pointerdown');
     assert.equal(keys.size, 0);
 });
+
+test('shot artwork follows the selected shot without losing ammo or accessibility state', () => {
+    const root = path.join(__dirname, '..');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const sprite = fs.readFileSync(path.join(root, 'assets', 'sprites', 'ui', 'touch-controls.svg'), 'utf8');
+    const ids = ['gold', 'fireball', 'hookshot', 'bomb'];
+    for (const id of ['punch', 'jump', 'kick', ...ids]) {
+        assert.match(sprite, new RegExp(`<symbol id="${id}"`));
+        assert.ok(html.includes(`touch-controls.svg#${id}`));
+    }
+
+    function element() {
+        const attrs = {};
+        return {
+            attrs, dataset: {}, classList: { toggle() {} },
+            setAttribute: (key, value) => { attrs[key] = value; },
+            getAttribute: key => attrs[key] || null
+        };
+    }
+    const fire = element();
+    const cycle = element();
+    const icon = element();
+    const abilities = ids.map(id => {
+        const button = element();
+        button.dataset.shot = id;
+        return button;
+    });
+    const name = element();
+    const elements = { 'btn-skunk': fire, 'btn-shot-cycle': cycle, 'touch-shot-icon': icon, 'shot-ability-name': name };
+    const player = {
+        golfAmmo: 3,
+        shot: 'gold',
+        getSelectedGolfShot() { return this.shot; },
+        isGolfShotAvailable(id) { return id !== 'bomb'; }
+    };
+    let update;
+    const context = vm.createContext({
+        window: { game: { player } },
+        document: {
+            getElementById: id => elements[id] || null,
+            querySelectorAll: () => abilities
+        },
+        setInterval: callback => { update = callback; }
+    });
+    const start = html.indexOf('    // ── GOLF SHOT BUTTON AVAILABILITY');
+    const end = html.indexOf('    // ── PAUSE BUTTON', start);
+    assert.ok(start >= 0 && end > start);
+    vm.runInContext(html.slice(start, end), context);
+    for (const id of ids) {
+        player.shot = id;
+        update();
+        assert.equal(icon.getAttribute('href'), `assets/sprites/ui/touch-controls.svg#${id}`);
+        assert.equal(fire.dataset.ammo, '3');
+        assert.match(fire.attrs['aria-label'], /3 remaining/);
+        assert.equal(abilities.find(button => button.dataset.shot === id).attrs['aria-pressed'], 'true');
+    }
+    assert.equal(abilities[3].disabled, true);
+    assert.equal(name.textContent, 'Bomb');
+});
